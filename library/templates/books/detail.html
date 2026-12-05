@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon, loan_status, copy_pill, csrf with context %}
+{% block title %}{{ book.title }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="crumbs"><a href="{{ url_for('books.index') }}">الكتب</a> / {{ book.category.name if book.category else 'بدون تصنيف' }}</div>
+    <h1>{{ book.title }}</h1>
+    <p>{{ book.author }}{% if book.publisher %} · {{ book.publisher }}{% endif %}{% if book.year %} · {{ book.year }}{% endif %}</p>
+  </div>
+  <div class="head-actions">
+    <a class="btn ghost" href="{{ url_for('books.labels', book_id=book.id) }}">{{ icon('print') }}طباعة ملصقات الباركود</a>
+    <a class="btn ghost" href="{{ url_for('books.edit', book_id=book.id) }}">{{ icon('edit') }}تعديل</a>
+    {% if current_user.is_admin %}
+    <form method="post" action="{{ url_for('books.delete', book_id=book.id) }}" data-confirm="سيتم حذف الكتاب وكل نسخه وسجل إعاراته نهائيًا. هل تريد المتابعة؟">{{ csrf() }}<button class="btn danger">{{ icon('trash') }}حذف</button></form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid g-main">
+  <div class="stack">
+    <section class="panel">
+      <header><h2>النسخ</h2><span class="sub">{{ book.available_copies }} متاحة من {{ book.total_copies }}</span></header>
+      <div class="tbl"><table>
+        <thead><tr><th>الباركود</th><th>الحالة</th><th>مع</th><th>تاريخ الإضافة</th><th></th></tr></thead>
+        <tbody>
+        {% for c in book.copies %}
+          {% set cl = c.current_loan %}
+          <tr class="{{ 'hl' if hl == c.barcode }}">
+            <td><img src="{{ url_for('api.barcode_image', value=c.barcode, h=8, text=0) }}" alt="" style="height:26px;display:block;background:#fff;border-radius:3px"><span class="code">{{ c.barcode }}</span></td>
+            <td>{{ copy_pill(c) }}{% if c.note %}<div class="t-sub">{{ c.note }}</div>{% endif %}</td>
+            <td>{% if cl %}<a class="t-main" href="{{ url_for('members.detail', member_id=cl.member_id) }}">{{ cl.member.name }}</a>{{ loan_status(cl) }}{% else %}—{% endif %}</td>
+            <td class="num">{{ c.acquired_on|ar_date }}</td>
+            <td><div class="actions">
+              {% if c.status != 'loaned' %}
+              <form method="post" action="{{ url_for('books.copy_status', copy_id=c.id) }}" class="inline">{{ csrf() }}
+                <select name="status" class="field" style="padding:4px 8px" onchange="this.form.submit()" aria-label="حالة النسخة">
+                  {% for k, v in COPY_STATUS.items() if k != 'loaned' %}<option value="{{ k }}" {{ 'selected' if c.status == k }}>{{ v }}</option>{% endfor %}
+                </select>
+              </form>
+              {% if current_user.is_admin %}
+              <form method="post" action="{{ url_for('books.delete_copy', copy_id=c.id) }}" data-confirm="حذف النسخة {{ c.barcode }} نهائيًا؟">{{ csrf() }}<button class="btn ghost sm" title="حذف النسخة">{{ icon('trash') }}</button></form>
+              {% endif %}
+              {% else %}
+              <form method="post" action="{{ url_for('circulation.return_loan', loan_id=cl.id) }}">{{ csrf() }}<button class="btn ghost sm">إرجاع</button></form>
+              {% endif %}
+            </div></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+      <div class="body" style="border-top:1px solid var(--line)">
+        <form method="post" action="{{ url_for('books.add_copies', book_id=book.id) }}" class="toolbar">{{ csrf() }}
+          <label for="count" class="hint">إضافة نسخ جديدة:</label>
+          <input id="count" name="count" type="number" min="1" max="200" value="1" style="width:90px">
+          <button class="btn ghost sm" type="submit">{{ icon('plus') }}إضافة</button>
+        </form>
+      </div>
+    </section>
+
+    <section class="panel">
+      <header><h2>سجل الإعارة</h2><span class="sub">آخر 25 حركة</span></header>
+      <div class="tbl"><table>
+        <thead><tr><th>العضو</th><th>النسخة</th><th>الإعارة</th><th>الاستحقاق</th><th>الحالة</th></tr></thead>
+        <tbody>
+        {% for l in history %}
+          <tr><td><a class="t-main" href="{{ url_for('members.detail', member_id=l.member_id) }}">{{ l.member.name }}</a><span class="t-sub">{{ l.member.code }}</span></td>
+            <td><span class="code">{{ l.copy.barcode }}</span></td><td class="num">{{ l.issued_on|ar_date }}</td><td class="num">{{ l.due_on|ar_date }}</td><td>{{ loan_status(l) }}</td></tr>
+        {% else %}<tr><td colspan="5" class="empty">لم يُعر هذا الكتاب بعد.</td></tr>{% endfor %}
+        </tbody>
+      </table></div>
+    </section>
+  </div>
+
+  <div class="stack">
+    <section class="panel">
+      <header><h2>بيانات الكتاب</h2></header>
+      <div class="body">
+        <dl class="dl">
+          <dt>رقم التصنيف</dt><dd><span class="code">{{ book.call_number or '—' }}</span></dd>
+          <dt>ISBN</dt><dd dir="ltr" style="text-align:right">{{ book.isbn or '—' }}</dd>
+          <dt>التخصص</dt><dd>{{ book.category.name if book.category else '—' }}</dd>
+          <dt>اللغة</dt><dd>{{ book.language or '—' }}</dd>
+          <dt>الطبعة</dt><dd>{{ book.edition or '—' }}</dd>
+          <dt>الصفحات</dt><dd>{{ book.pages or '—' }}</dd>
+          <dt>أُضيف في</dt><dd>{{ book.created_at.date()|ar_date }}</dd>
+        </dl>
+        {% if book.description %}<p style="margin:14px 0 0;color:var(--muted)">{{ book.description }}</p>{% endif %}
+        {% if book.isbn %}<div style="margin-top:14px;background:#fff;border-radius:8px;padding:6px"><img src="{{ url_for('api.barcode_image', value=book.isbn, h=10) }}" alt="باركود ISBN" style="width:100%;height:70px;object-fit:contain"></div>{% endif %}
+      </div>
+    </section>
+
+    <section class="panel">
+      <header><h2>الحجوزات</h2><span class="sub">{{ book.waiting_reservations|length }} قائمة</span></header>
+      <div class="body">
+        <div class="list">
+        {% for r in book.waiting_reservations|sort(attribute='created_at') %}
+          <div class="li"><div><div class="t">{{ loop.index }}. {{ r.member.name }}</div><div class="s">{{ r.member.code }} · منذ {{ r.created_at.date()|ar_date }}</div></div>
+            <span class="pill {{ 'ok' if r.status == 'ready' else 'info' }}">{{ r.status_label }}</span></div>
+        {% else %}<p class="hint" style="margin:0 0 10px">لا توجد حجوزات.</p>{% endfor %}
+        </div>
+        {% if book.available_copies == 0 %}
+        <form method="post" action="{{ url_for('books.make_reservation', book_id=book.id) }}" style="display:flex;gap:8px;margin-top:12px">{{ csrf() }}
+          <input class="input" id="resMember" name="member" placeholder="امسح كارنيه العضو أو اكتب رقم القيد" required>
+          <button type="button" class="btn ghost" data-camera="#resMember" aria-label="كاميرا">{{ icon('camera') }}</button>
+          <button class="btn" type="submit">حجز</button>
+        </form>
+        {% else %}<p class="hint" style="margin:8px 0 0">الحجز متاح فقط عند نفاد كل النسخ.</p>{% endif %}
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

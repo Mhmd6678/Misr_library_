@@ -1,0 +1,61 @@
+{% macro icon(name) -%}
+{%- set p = {
+ 'dash':'<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+ 'books':'<path d="M5 4h4v16H5zM10 4h4v16h-4z"/><path d="m15.5 5 3.8-1 2.7 15.5-3.8 1z"/>',
+ 'users':'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.9.7 3.1 2.5 3.5 5.2"/>',
+ 'out':'<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+ 'in':'<path d="M10 14 4 20M4 14v6h6"/><path d="M14 4h5a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-5"/><path d="M8 4h0"/>',
+ 'list':'<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',
+ 'bookmark':'<path d="M6 3h12v18l-6-4-6 4z"/>',
+ 'chart':'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+ 'gear':'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+ 'shield':'<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/>',
+ 'clock':'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ 'barcode':'<path d="M3 5v14M6 5v14M10 5v14M13 5v14M17 5v14M21 5v14M8 5v14M19 5v14"/>',
+ 'camera':'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+ 'plus':'<path d="M12 5v14M5 12h14"/>',
+ 'edit':'<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+ 'trash':'<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>',
+ 'print':'<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3"/><path d="M7 14h10v7H7z"/>',
+ 'download':'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+ 'menu':'<path d="M4 7h16M4 12h16M4 17h16"/>',
+ 'search':'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+ 'alert':'<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/>',
+ 'coins':'<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/>',
+ 'id':'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.5-1.5 1.7-2.2 3-2.2s2.5.7 3 2.2M14 10h4M14 13h3"/>',
+ 'renew':'<path d="M20 11a8 8 0 0 0-14.7-4.3L4 8M4 4v4h4M4 13a8 8 0 0 0 14.7 4.3L20 16M20 20v-4h-4"/>',
+} -%}
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ p[name]|safe }}</svg>
+{%- endmacro %}
+
+{% macro loan_status(l) -%}
+{%- if l.returned_on -%}
+  {%- if l.fine_amount and not l.fine_paid -%}<span class="pill bad">غرامة غير مسددة {{ l.fine_amount|money }}</span>
+  {%- elif l.days_late -%}<span class="pill muted">أُرجع متأخرًا {{ l.days_late }} يوم</span>
+  {%- else -%}<span class="pill muted">أُرجع</span>{%- endif -%}
+{%- elif l.is_overdue -%}<span class="pill bad">متأخر {{ l.days_late }} يوم · {{ l.fine_due|money }}</span>
+{%- elif (l.due_on - today).days <= 2 -%}<span class="pill warn">يستحق خلال {{ (l.due_on - today).days }} يوم</span>
+{%- else -%}<span class="pill ok">قائمة</span>{%- endif -%}
+{%- endmacro %}
+
+{% macro copy_pill(c) -%}
+<span class="pill {{ {'available':'ok','loaned':'info','lost':'bad','damaged':'warn'}[c.status] }}">{{ c.status_label }}</span>
+{%- endmacro %}
+
+{% macro pager(page, endpoint) -%}
+{% if page.pages > 1 %}
+<div class="pager">
+  <span>عرض {{ page.first }}–{{ page.last }} من {{ page.total }}</span>
+  <div class="pg">
+    {% if page.has_prev %}<a href="{{ url_with(page=page.prev_num) }}" aria-label="السابق">‹</a>{% endif %}
+    {% for n in page.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+      {% if n %}{% if n == page.page %}<span class="cur">{{ n }}</span>{% else %}<a href="{{ url_with(page=n) }}">{{ n }}</a>{% endif %}
+      {% else %}<span>…</span>{% endif %}
+    {% endfor %}
+    {% if page.has_next %}<a href="{{ url_with(page=page.next_num) }}" aria-label="التالي">›</a>{% endif %}
+  </div>
+</div>
+{% endif %}
+{%- endmacro %}
+
+{% macro csrf() %}<input type="hidden" name="_csrf" value="{{ csrf_token }}">{% endmacro %}

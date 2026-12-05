@@ -1,0 +1,91 @@
+{% from "partials/macros.html" import icon, csrf with context %}<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{% block title %}{% endblock %} · {{ get_setting('library_name') }}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%2314213d'/%3E%3Cpath d='M6 7c2-1 4-1 6 .5 2-1.5 4-1.5 6-.5v10c-2-1-4-1-6 .5-2-1.5-4-1.5-6-.5z' fill='none' stroke='%23b8925a' stroke-width='1.5'/%3E%3C/svg%3E">
+{% block head %}{% endblock %}
+</head>
+<body>
+{% if current_user.is_authenticated and not bare %}
+<div class="app">
+  <aside class="spine">
+    <a class="brand" href="{{ url_for('main.dashboard') }}">
+      <span class="seal"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#b8925a" stroke-width="1.6"><path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5V19c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5z"/><path d="M12 6v13.5"/></svg></span>
+      <span><b>{{ get_setting('library_name') }}</b><small>نظام إدارة المكتبة</small></span>
+    </a>
+    {% set ep = request.endpoint or '' %}
+    <nav class="nav" aria-label="القائمة الرئيسية">
+      <a href="{{ url_for('main.dashboard') }}" class="{{ 'on' if ep == 'main.dashboard' }}">{{ icon('dash') }}لوحة التحكم</a>
+      <div class="sec">الحركة اليومية</div>
+      <a href="{{ url_for('circulation.checkout_view') }}" class="{{ 'on' if ep == 'circulation.checkout_view' }}">{{ icon('out') }}إعارة</a>
+      <a href="{{ url_for('circulation.return_view') }}" class="{{ 'on' if ep == 'circulation.return_view' }}">{{ icon('in') }}إرجاع</a>
+      <a href="{{ url_for('circulation.loans') }}" class="{{ 'on' if ep == 'circulation.loans' }}">{{ icon('list') }}سجل الإعارات</a>
+      <a href="{{ url_for('circulation.reservations') }}" class="{{ 'on' if ep == 'circulation.reservations' }}">{{ icon('bookmark') }}الحجوزات</a>
+      <div class="sec">الفهرس</div>
+      <a href="{{ url_for('books.index') }}" class="{{ 'on' if ep.startswith('books.') }}">{{ icon('books') }}الكتب</a>
+      <a href="{{ url_for('members.index') }}" class="{{ 'on' if ep.startswith('members.') }}">{{ icon('users') }}الأعضاء</a>
+      <a href="{{ url_for('reports.index') }}" class="{{ 'on' if ep.startswith('reports.') }}">{{ icon('chart') }}التقارير</a>
+      {% if current_user.is_admin %}
+      <div class="sec">الإدارة</div>
+      <a href="{{ url_for('admin.users') }}" class="{{ 'on' if ep == 'admin.users' }}">{{ icon('shield') }}المستخدمون</a>
+      <a href="{{ url_for('admin.settings') }}" class="{{ 'on' if ep == 'admin.settings' }}">{{ icon('gear') }}الإعدادات</a>
+      <a href="{{ url_for('admin.activity') }}" class="{{ 'on' if ep == 'admin.activity' }}">{{ icon('clock') }}سجل العمليات</a>
+      {% endif %}
+    </nav>
+    <div class="spine-foot">
+      <div class="who"><span class="avatar">{{ current_user.full_name[:1] }}</span><div><b>{{ current_user.full_name }}</b><small>{{ current_user.role_label }}</small></div></div>
+      <div class="links">
+        <a href="{{ url_for('auth.profile') }}">حسابي</a>
+        <form method="post" action="{{ url_for('auth.logout') }}" class="inline">{{ csrf() }}<button type="submit">تسجيل الخروج</button></form>
+      </div>
+    </div>
+  </aside>
+
+  <main>
+    <div class="topbar no-print">
+      <div class="in">
+        <button class="btn ghost sm menu-btn" data-toggle-nav aria-label="القائمة">{{ icon('menu') }}</button>
+        <form class="scanbox" action="{{ url_for('main.scan') }}" role="search">
+          {{ icon('barcode') }}
+          <input id="globalScan" name="q" placeholder="امسح أي باركود أو ابحث بالعنوان أو رقم القيد (F2)" autocomplete="off" aria-label="بحث بالباركود">
+          <button type="button" class="btn ghost sm" data-camera="#globalScan" title="المسح بالكاميرا" aria-label="المسح بالكاميرا">{{ icon('camera') }}</button>
+        </form>
+        <span class="date">{{ today|ar_date(true) }}</span>
+      </div>
+    </div>
+    <div class="content"><div class="wrap">
+      {% block content %}{% endblock %}
+    </div></div>
+  </main>
+</div>
+{% else %}
+  {% block bare %}{% endblock %}
+{% endif %}
+
+<div class="toasts" aria-live="polite">
+{% for cat, msg in get_flashed_messages(with_categories=true) %}
+  <div class="toast {{ cat }}" role="status"><span>{{ msg }}</span><button type="button" aria-label="إغلاق">×</button></div>
+{% endfor %}
+</div>
+
+<dialog id="confirmDlg">
+  <header><h3>تأكيد</h3><button type="button" data-close-dialog aria-label="إغلاق">×</button></header>
+  <div class="dbody"><p id="confirmText" style="margin:0"></p></div>
+  <footer><button class="btn danger" id="confirmYes" type="button">نعم، تابع</button><button class="btn ghost" type="button" data-close-dialog>إلغاء</button></footer>
+</dialog>
+
+<dialog id="cameraDlg">
+  <header><h3>المسح بالكاميرا</h3><button type="button" data-close-dialog aria-label="إغلاق">×</button></header>
+  <div class="dbody"><div id="reader"></div><p id="cameraMsg" class="hint" style="margin:10px 0 0"></p></div>
+</dialog>
+
+<script src="{{ url_for('static', filename='vendor/html5-qrcode.min.js') }}" defer></script>
+{% block scripts %}{% endblock %}
+<script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+</body>
+</html>

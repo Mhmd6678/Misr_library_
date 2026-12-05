@@ -1,0 +1,16 @@
+{% for m in members %}
+<div class="idcard">
+  <div class="top">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#d1ad74" stroke-width="1.6"><path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5V19c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5z"/><path d="M12 6v13.5"/></svg>
+    <div><b>{{ get_setting('library_name') }}</b><small>بطاقة عضوية المكتبة</small></div>
+  </div>
+  <div class="mid">
+    <div>
+      <div class="nm">{{ m.name }}</div>
+      <div class="meta">{{ m.type_label }}{% if m.department %} · {{ m.department }}{% endif %}<br>رقم القيد: {{ m.code }}<br>صالحة حتى: {{ m.expires_on|ar_date }}</div>
+    </div>
+    <div class="photo">صورة</div>
+  </div>
+  <div class="bc"><img src="{{ url_for('api.barcode_image', value=m.barcode, h=9) }}" alt="{{ m.barcode }}"></div>
+</div>
+{% endfor %}

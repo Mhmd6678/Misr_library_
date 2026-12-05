@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon, csrf with context %}
+{% block title %}{{ 'تعديل عضو' if m.id else 'تسجيل عضو' }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="crumbs"><a href="{{ url_for('members.index') }}">الأعضاء</a>{% if m.id %} / <a href="{{ url_for('members.detail', member_id=m.id) }}">{{ m.name }}</a>{% endif %}</div>
+    <h1>{{ 'تعديل بيانات العضو' if m.id else 'تسجيل عضو جديد' }}</h1>
+    {% if not m.id %}<p>يُنشأ باركود الكارنيه تلقائيًا بعد الحفظ.</p>{% endif %}
+  </div>
+</div>
+<section class="panel">
+  <div class="body">
+    <form method="post" class="form">{{ csrf() }}
+      <label class="full">الاسم بالكامل <span class="req">*</span><input id="name" name="name" required value="{{ m.name or '' }}"></label>
+      <label>رقم القيد / الرقم الوظيفي <span class="req">*</span><input id="code" name="code" required value="{{ m.code or '' }}"></label>
+      <label>الصفة
+        <select id="member_type" name="member_type">{% for k, v in MEMBER_TYPES.items() %}<option value="{{ k }}" {{ 'selected' if m.member_type == k }}>{{ v }}</option>{% endfor %}</select>
+      </label>
+      <label>القسم<input id="department" name="department" list="depts" value="{{ m.department or '' }}">
+        <datalist id="depts"><option>نظم المعلومات الإدارية</option><option>المحاسبة</option><option>إدارة الأعمال</option><option>التسويق</option><option>شؤون الطلاب</option></datalist></label>
+      <label>الفرقة الدراسية<select id="level" name="level">
+        <option value="">—</option>
+        {% for lv in ['الفرقة الأولى','الفرقة الثانية','الفرقة الثالثة','الفرقة الرابعة','دراسات عليا'] %}<option {{ 'selected' if m.level == lv }}>{{ lv }}</option>{% endfor %}
+      </select></label>
+      <label>رقم الهاتف<input id="phone" name="phone" dir="ltr" inputmode="tel" value="{{ m.phone or '' }}"></label>
+      <label>البريد الإلكتروني<input id="email" name="email" type="email" dir="ltr" value="{{ m.email or '' }}"></label>
+      <label>تنتهي العضوية في<input id="expires_on" name="expires_on" type="date" value="{{ m.expires_on.isoformat() if m.expires_on else '' }}"></label>
+      <label class="check full"><input type="checkbox" id="active" name="active" value="1" {{ 'checked' if m.active }}> العضوية نشطة</label>
+      <div class="form-actions">
+        <button class="btn" type="submit">{{ 'حفظ التعديلات' if m.id else 'تسجيل العضو' }}</button>
+        <a class="btn ghost" href="{{ url_for('members.detail', member_id=m.id) if m.id else url_for('members.index') }}">إلغاء</a>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock %}

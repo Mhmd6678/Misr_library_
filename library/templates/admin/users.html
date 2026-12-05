@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon, csrf with context %}
+{% block title %}المستخدمون{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>المستخدمون</h1><p>حسابات العاملين بالمكتبة. «مدير النظام» يملك صلاحية الحذف والإعدادات وإدارة المستخدمين.</p></div></div>
+<div class="grid g-main">
+  <section class="panel">
+    <div class="tbl"><table>
+      <thead><tr><th>الاسم</th><th>اسم المستخدم</th><th>الصلاحية</th><th>الحالة</th><th>كلمة مرور جديدة</th><th></th></tr></thead>
+      <tbody>
+      {% for u in users %}
+        <tr>
+          <td><b>{{ u.full_name }}</b>{% if u.id == current_user.id %} <span class="pill info">أنت</span>{% endif %}</td>
+          <td><span class="code">{{ u.username }}</span></td>
+          <td>{{ u.role_label }}</td>
+          <td><span class="pill {{ 'ok' if u.active else 'bad' }}">{{ 'نشط' if u.active else 'موقوف' }}</span></td>
+          <td><form method="post" action="{{ url_for('admin.reset_password', uid=u.id) }}" style="display:flex;gap:6px">{{ csrf() }}
+            <input class="field" name="password" type="password" minlength="6" placeholder="6 أحرف على الأقل" style="width:150px" required aria-label="كلمة مرور جديدة">
+            <button class="btn ghost sm">تعيين</button></form></td>
+          <td>{% if u.id != current_user.id %}<form method="post" action="{{ url_for('admin.toggle_user', uid=u.id) }}">{{ csrf() }}<button class="btn ghost sm">{{ 'إيقاف' if u.active else 'تفعيل' }}</button></form>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+  <section class="panel">
+    <header><h2>إضافة مستخدم</h2></header>
+    <div class="body">
+      <form method="post" class="form" style="grid-template-columns:1fr">{{ csrf() }}
+        <label>الاسم الكامل<input id="full_name" name="full_name" required></label>
+        <label>اسم المستخدم<input id="username" name="username" dir="ltr" required autocomplete="off"></label>
+        <label>كلمة المرور<input id="password" name="password" type="password" minlength="6" required autocomplete="new-password"></label>
+        <label>الصلاحية<select id="role" name="role">{% for k, v in ROLES.items() %}<option value="{{ k }}" {{ 'selected' if k == 'librarian' }}>{{ v }}</option>{% endfor %}</select></label>
+        <div class="form-actions"><button class="btn" type="submit">{{ icon('plus') }}إضافة</button></div>
+      </form>
+    </div>
+  </section>
+</div>
+{% endblock %}

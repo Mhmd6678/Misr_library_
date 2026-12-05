@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon, csrf with context %}
+{% block title %}حسابي{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>حسابي</h1><p>{{ current_user.full_name }} · {{ current_user.role_label }} · اسم المستخدم <span class="code">{{ current_user.username }}</span></p></div></div>
+<section class="panel" style="max-width:560px">
+  <header><h2>تغيير كلمة المرور</h2></header>
+  <div class="body">
+    <form method="post" class="form">{{ csrf() }}
+      <label class="full">كلمة المرور الحالية<input id="current" name="current" type="password" required autocomplete="current-password"></label>
+      <label>كلمة المرور الجديدة<input id="new" name="new" type="password" minlength="6" required autocomplete="new-password"></label>
+      <label>تأكيد كلمة المرور<input id="confirm" name="confirm" type="password" minlength="6" required autocomplete="new-password"></label>
+      <div class="form-actions"><button class="btn" type="submit">حفظ كلمة المرور</button></div>
+    </form>
+  </div>
+</section>
+{% endblock %}

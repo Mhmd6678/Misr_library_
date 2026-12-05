@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import pager with context %}
+{% block title %}سجل العمليات{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>سجل العمليات</h1><p>كل ما تم في النظام ومن قام به.</p></div></div>
+<section class="panel">
+  <div class="tbl"><table>
+    <thead><tr><th>الوقت</th><th>المستخدم</th><th>العملية</th><th>التفاصيل</th></tr></thead>
+    <tbody>
+    {% for a in page.items %}
+      <tr><td class="num" style="white-space:nowrap">{{ a.created_at.date()|ar_date }} <span class="t-sub">{{ a.created_at.strftime('%H:%M') }}</span></td>
+        <td>{{ a.user.full_name if a.user else '—' }}</td><td><span class="pill muted">{{ a.action }}</span></td><td>{{ a.details or '' }}</td></tr>
+    {% else %}<tr><td colspan="4" class="empty">لا توجد عمليات بعد.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+  {{ pager(page, 'admin.activity') }}
+</section>
+{% endblock %}

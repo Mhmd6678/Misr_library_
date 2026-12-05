@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon, loan_status, pager, csrf with context %}
+{% block title %}سجل الإعارات{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>سجل الإعارات</h1><p>{{ page.total }} سجل</p></div>
+  <div class="head-actions">
+    <a class="btn ghost" href="{{ url_for('reports.export', kind='overdue' if status == 'overdue' else 'loans') }}">{{ icon('download') }}تصدير Excel</a>
+    <a class="btn" href="{{ url_for('circulation.checkout_view') }}">{{ icon('out') }}إعارة جديدة</a>
+  </div>
+</div>
+<form class="toolbar" method="get">
+  <nav class="tabs" aria-label="تصفية">
+    {% for k, v in [('active','القائمة'),('overdue','المتأخرة'),('fines','غرامات غير مسددة'),('returned','المُرجعة'),('all','الكل')] %}
+      <a href="{{ url_for('circulation.loans', status=k, q=q or None) }}" class="{{ 'on' if status == k }}">{{ v }}</a>
+    {% endfor %}
+  </nav>
+  <input type="hidden" name="status" value="{{ status }}">
+  <input class="grow" type="search" name="q" id="q" value="{{ q }}" placeholder="اسم العضو، رقم القيد، عنوان الكتاب أو الباركود">
+  <button class="btn ghost" type="submit">{{ icon('search') }}بحث</button>
+</form>
+<section class="panel">
+  <div class="tbl"><table>
+    <thead><tr><th>الكتاب</th><th>العضو</th><th>الإعارة</th><th>الاستحقاق</th><th>الحالة</th><th>بواسطة</th><th></th></tr></thead>
+    <tbody>
+    {% for l in page.items %}
+      <tr>
+        <td><a class="t-main" href="{{ url_for('books.detail', book_id=l.copy.book_id, hl=l.copy.barcode) }}">{{ l.copy.book.title }}</a><span class="code">{{ l.copy.barcode }}</span></td>
+        <td><a class="t-main" href="{{ url_for('members.detail', member_id=l.member_id) }}">{{ l.member.name }}</a><span class="t-sub">{{ l.member.code }}</span></td>
+        <td class="num">{{ l.issued_on|ar_date }}</td>
+        <td class="num">{{ ('أُرجع ' ~ l.returned_on|ar_date) if l.returned_on else l.due_on|ar_date }}</td>
+        <td>{{ loan_status(l) }}</td>
+        <td class="t-sub">{{ l.issued_by.full_name if l.issued_by else '—' }}</td>
+        <td><div class="actions">
+          {% if not l.returned_on %}
+            <form method="post" action="{{ url_for('circulation.renew_loan', loan_id=l.id) }}">{{ csrf() }}<button class="btn ghost sm">تجديد</button></form>
+            <form method="post" action="{{ url_for('circulation.return_loan', loan_id=l.id) }}">{{ csrf() }}<button class="btn sm">إرجاع</button></form>
+          {% elif l.fine_amount and not l.fine_paid %}
+            <form method="post" action="{{ url_for('circulation.pay_fine', loan_id=l.id) }}">{{ csrf() }}<button class="btn sm gold">تحصيل</button></form>
+            <form method="post" action="{{ url_for('circulation.waive_fine', loan_id=l.id) }}" data-confirm="إعفاء {{ l.member.name }} من غرامة {{ l.fine_amount|money }}؟">{{ csrf() }}<button class="btn ghost sm">إعفاء</button></form>
+          {% endif %}
+        </div></td>
+      </tr>
+    {% else %}<tr><td colspan="7" class="empty"><b>لا توجد سجلات</b>لا توجد إعارات في هذا التصنيف.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+  {{ pager(page, 'circulation.loans') }}
+</section>
+{% endblock %}

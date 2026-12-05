@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon, csrf with context %}
+{% block title %}الإعدادات{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>الإعدادات</h1><p>قواعد الإعارة والغرامات، وتصنيفات الكتب.</p></div></div>
+<div class="grid g-main">
+  <section class="panel">
+    <header><h2>قواعد الإعارة</h2></header>
+    <div class="body">
+      <form method="post" class="form">{{ csrf() }}
+        {% for key, label in labels.items() %}
+        <label class="{{ 'full' if key == 'library_name' }}">{{ label }}
+          <input id="{{ key }}" name="{{ key }}" value="{{ values[key] }}" {% if key != 'library_name' %}type="number" min="0" step="{{ '0.5' if key == 'fine_per_day' else '1' }}"{% endif %} required>
+        </label>
+        {% endfor %}
+        <div class="form-actions"><button class="btn" type="submit">حفظ الإعدادات</button></div>
+      </form>
+    </div>
+  </section>
+  <section class="panel">
+    <header><h2>التصنيفات</h2><span class="sub">{{ categories|length }}</span></header>
+    <div class="body">
+      <div class="list">
+      {% for c in categories %}
+        <div class="li"><div><div class="t">{{ c.name }}</div><div class="s">{{ c.books|length }} كتاب</div></div>
+          {% if not c.books %}<form method="post" action="{{ url_for('admin.delete_category', cid=c.id) }}" data-confirm="حذف تصنيف «{{ c.name }}»؟">{{ csrf() }}<button class="btn ghost sm" aria-label="حذف">{{ icon('trash') }}</button></form>{% endif %}
+        </div>
+      {% endfor %}
+      </div>
+      <form method="post" action="{{ url_for('admin.add_category') }}" style="display:flex;gap:8px;margin-top:14px">{{ csrf() }}
+        <input class="input" id="catname" name="name" placeholder="اسم تصنيف جديد" required>
+        <button class="btn" type="submit">إضافة</button>
+      </form>
+    </div>
+  </section>
+</div>
+{% endblock %}

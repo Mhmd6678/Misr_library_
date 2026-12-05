@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon, csrf with context %}
+{% block title %}{{ 'تعديل كتاب' if book.id else 'إضافة كتاب' }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="crumbs"><a href="{{ url_for('books.index') }}">الكتب</a>{% if book.id %} / <a href="{{ url_for('books.detail', book_id=book.id) }}">{{ book.title }}</a>{% endif %}</div>
+    <h1>{{ 'تعديل بيانات الكتاب' if book.id else 'إضافة كتاب جديد' }}</h1>
+    {% if not book.id %}<p>يُنشأ باركود مستقل لكل نسخة تلقائيًا بعد الحفظ.</p>{% endif %}
+  </div>
+</div>
+<section class="panel">
+  <div class="body">
+    <form method="post" class="form">{{ csrf() }}
+      <label class="full">عنوان الكتاب <span class="req">*</span><input id="title" name="title" required value="{{ book.title or '' }}"></label>
+      <label>المؤلف <span class="req">*</span><input id="author" name="author" required value="{{ book.author or '' }}"></label>
+      <label>الناشر<input id="publisher" name="publisher" value="{{ book.publisher or '' }}"></label>
+      <label>التخصص
+        <select id="category_id" name="category_id">
+          <option value="">— بدون —</option>
+          {% for c in categories %}<option value="{{ c.id }}" {{ 'selected' if book.category_id == c.id }}>{{ c.name }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>رقم التصنيف / الرف<input id="call_number" name="call_number" placeholder="مثال: 658.4 ع ب" value="{{ book.call_number or '' }}"></label>
+      <label>ISBN<input id="isbn" name="isbn" dir="ltr" inputmode="numeric" value="{{ book.isbn or '' }}"><span class="hint">يمكن مسح الباركود المطبوع على غلاف الكتاب هنا مباشرة.</span></label>
+      <label>سنة النشر<input id="year" name="year" type="number" min="1800" max="2100" value="{{ book.year or '' }}"></label>
+      <label>الطبعة<input id="edition" name="edition" value="{{ book.edition or '' }}"></label>
+      <label>اللغة<input id="language" name="language" list="langs" value="{{ book.language or 'العربية' }}">
+        <datalist id="langs"><option>العربية</option><option>الإنجليزية</option><option>الفرنسية</option></datalist></label>
+      <label>عدد الصفحات<input id="pages" name="pages" type="number" min="1" value="{{ book.pages or '' }}"></label>
+      {% if not book.id %}<label>عدد النسخ <span class="req">*</span><input id="copies" name="copies" type="number" min="1" max="200" value="1" required></label>{% endif %}
+      <label class="full">نبذة / ملاحظات<textarea id="description" name="description">{{ book.description or '' }}</textarea></label>
+      <div class="form-actions">
+        <button class="btn" type="submit">{{ 'حفظ التعديلات' if book.id else 'إضافة الكتاب' }}</button>
+        <a class="btn ghost" href="{{ url_for('books.detail', book_id=book.id) if book.id else url_for('books.index') }}">إلغاء</a>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock %}

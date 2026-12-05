@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon, pager, csrf with context %}
+{% block title %}الكتب{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>الكتب</h1><p>{{ page.total }} عنوانًا {% if q or cat or avail %}مطابقًا للبحث{% else %}في الفهرس{% endif %}</p></div>
+  <div class="head-actions">
+    <a class="btn ghost" id="printSelected" data-base="{{ url_for('books.labels') }}" href="#" hidden>{{ icon('print') }}ملصقات المحدد (<span>0</span>)</a>
+    <a class="btn ghost" href="{{ url_for('reports.export', kind='books') }}">{{ icon('download') }}تصدير Excel</a>
+    <a class="btn" href="{{ url_for('books.new') }}">{{ icon('plus') }}إضافة كتاب</a>
+  </div>
+</div>
+
+<form class="toolbar" method="get">
+  <input class="grow" type="search" name="q" id="q" value="{{ q }}" placeholder="العنوان، المؤلف، الناشر، ISBN، رقم التصنيف أو باركود نسخة">
+  <select name="cat" id="cat" onchange="this.form.submit()">
+    <option value="">كل التخصصات</option>
+    {% for c in categories %}<option value="{{ c.id }}" {{ 'selected' if cat == c.id }}>{{ c.name }}</option>{% endfor %}
+  </select>
+  <select name="avail" id="avail" onchange="this.form.submit()">
+    <option value="">كل الحالات</option>
+    <option value="yes" {{ 'selected' if avail == 'yes' }}>له نسخ متاحة</option>
+    <option value="no" {{ 'selected' if avail == 'no' }}>كل نسخه معارة</option>
+  </select>
+  <button class="btn ghost" type="submit">{{ icon('search') }}بحث</button>
+</form>
+
+<section class="panel">
+  <div class="tbl"><table>
+    <thead><tr><th style="width:30px"><input type="checkbox" id="selAll" aria-label="تحديد الكل"></th><th>العنوان</th><th>التخصص</th><th>رقم التصنيف</th><th>ISBN</th><th>السنة</th><th>النسخ</th><th></th></tr></thead>
+    <tbody>
+    {% for b in page.items %}
+      {% set av = b.available_copies %}
+      <tr>
+        <td><input type="checkbox" name="sel" value="{{ b.id }}" aria-label="تحديد"></td>
+        <td><a class="t-main" href="{{ url_for('books.detail', book_id=b.id) }}">{{ b.title }}</a><span class="t-sub">{{ b.author }}{% if b.publisher %} · {{ b.publisher }}{% endif %}</span></td>
+        <td>{{ b.category.name if b.category else '—' }}</td>
+        <td><span class="code">{{ b.call_number or '—' }}</span></td>
+        <td class="num" dir="ltr" style="text-align:right">{{ b.isbn or '—' }}</td>
+        <td class="num">{{ b.year or '—' }}</td>
+        <td><span class="pill {{ 'bad' if av == 0 else 'warn' if av == 1 else 'ok' }}">{{ av }} متاحة من {{ b.total_copies }}</span>
+          {% if b.waiting_reservations %}<span class="pill info">{{ b.waiting_reservations|length }} حجز</span>{% endif %}</td>
+        <td><div class="actions">
+          <a class="btn ghost sm" href="{{ url_for('books.labels', book_id=b.id) }}" title="طباعة الملصقات">{{ icon('barcode') }}</a>
+          <a class="btn ghost sm" href="{{ url_for('books.edit', book_id=b.id) }}" title="تعديل">{{ icon('edit') }}</a>
+        </div></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="8" class="empty">{% if q or cat or avail %}<b>لا توجد نتائج</b>جرّب كلمات أخرى أو ألغِ التصفية.{% else %}<b>الفهرس فارغ</b>اضغط «إضافة كتاب» لتسجيل أول عنوان.{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {{ pager(page, 'books.index') }}
+</section>
+{% endblock %}

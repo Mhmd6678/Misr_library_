@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon, loan_status, csrf with context %}
+{% block title %}لوحة التحكم{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>صباح الخير، {{ current_user.full_name.split()[0] }}</h1><p>اليوم: {{ stats.today_out }} إعارة و{{ stats.today_in }} إرجاع حتى الآن</p></div>
+  <div class="head-actions">
+    <a class="btn" href="{{ url_for('circulation.checkout_view') }}">{{ icon('out') }}إعارة</a>
+    <a class="btn gold" href="{{ url_for('circulation.return_view') }}">{{ icon('in') }}إرجاع</a>
+  </div>
+</div>
+
+<div class="stats">
+  <a class="stat" href="{{ url_for('books.index') }}"><span class="lbl">{{ icon('books') }}العناوين</span><span class="val">{{ stats.books }}</span><span class="sub">{{ stats.copies }} نسخة · {{ stats.available }} متاحة الآن</span></a>
+  <a class="stat" href="{{ url_for('members.index') }}"><span class="lbl">{{ icon('users') }}الأعضاء النشطون</span><span class="val">{{ stats.members }}</span><span class="sub">طلاب وهيئة تدريس وموظفون</span></a>
+  <a class="stat" href="{{ url_for('circulation.loans') }}"><span class="lbl">{{ icon('out') }}إعارات قائمة</span><span class="val">{{ stats.active }}</span><span class="sub">{{ stats.holds }} حجز في الانتظار</span></a>
+  <a class="stat {{ 'alert' if stats.overdue }}" href="{{ url_for('circulation.loans', status='overdue') }}"><span class="lbl">{{ icon('alert') }}متأخرة عن الإرجاع</span><span class="val">{{ stats.overdue }}</span><span class="sub">غرامات متراكمة {{ stats.fines|money }}</span></a>
+</div>
+
+<div class="grid g-main">
+  <section class="panel">
+    <header><h2>حركة الإعارة</h2><span class="sub">آخر 6 أشهر</span></header>
+    <div class="body"><div class="chart-box"><canvas data-chart='{{ {"labels": monthly|map(attribute="label")|list, "values": monthly|map(attribute="value")|list}|tojson }}' aria-label="عدد الإعارات شهريًا"></canvas></div></div>
+  </section>
+  <section class="panel">
+    <header><h2>الأكثر إعارة حسب التخصص</h2></header>
+    <div class="body">
+      {% if by_cat %}{% set mx = by_cat[0][1] %}
+      <div class="bars">{% for name, n in by_cat %}
+        <div class="bar-row"><span>{{ name }}</span><div class="bar-track"><div class="bar-fill" style="width:{{ (n / mx * 100)|round(1) }}%"></div></div><span class="num">{{ n }}</span></div>
+      {% endfor %}</div>
+      {% else %}<p class="empty">لا توجد إعارات بعد.</p>{% endif %}
+    </div>
+  </section>
+</div>
+
+<div class="grid g-main">
+  <section class="panel">
+    <header><h2>متأخرة عن الإرجاع</h2><a class="btn ghost sm" href="{{ url_for('circulation.loans', status='overdue') }}">عرض الكل</a></header>
+    <div class="tbl"><table>
+      <thead><tr><th>العضو</th><th>الكتاب</th><th>الاستحقاق</th><th>الحالة</th><th></th></tr></thead>
+      <tbody>
+      {% for l in overdue %}
+        <tr>
+          <td><a class="t-main" href="{{ url_for('members.detail', member_id=l.member_id) }}">{{ l.member.name }}</a><span class="t-sub">{{ l.member.phone or l.member.code }}</span></td>
+          <td><a class="t-main" href="{{ url_for('books.detail', book_id=l.copy.book_id) }}">{{ l.copy.book.title }}</a><span class="code">{{ l.copy.barcode }}</span></td>
+          <td class="num">{{ l.due_on|ar_date }}</td>
+          <td>{{ loan_status(l) }}</td>
+          <td><form method="post" action="{{ url_for('circulation.return_loan', loan_id=l.id) }}">{{ csrf() }}<button class="btn ghost sm">إرجاع</button></form></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="5" class="empty"><b>لا يوجد تأخير</b>كل الكتب المعارة داخل مدة الإعارة.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+  <div class="stack">
+    <section class="panel">
+      <header><h2>تستحق خلال يومين</h2></header>
+      <div class="body"><div class="list">
+        {% for l in due_soon %}
+          <div class="li"><div style="min-width:0"><div class="t">{{ l.member.name }}</div><div class="s">{{ l.copy.book.title }}</div></div>{{ loan_status(l) }}</div>
+        {% else %}<p class="hint" style="margin:0">لا توجد إعارات تستحق قريبًا.</p>{% endfor %}
+      </div></div>
+    </section>
+    <section class="panel">
+      <header><h2>آخر العمليات</h2></header>
+      <div class="body"><div class="list">
+        {% for a in recent %}
+          <div class="li"><div style="min-width:0"><div class="t">{{ a.action }}</div><div class="s">{{ a.details }}</div></div><span class="t-sub" style="white-space:nowrap">{{ a.created_at.strftime('%H:%M') }}</span></div>
+        {% else %}<p class="hint" style="margin:0">لا توجد عمليات بعد.</p>{% endfor %}
+      </div></div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}" defer></script>{% endblock %}

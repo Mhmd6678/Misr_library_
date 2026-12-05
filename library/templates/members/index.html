@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon, pager, csrf with context %}
+{% block title %}الأعضاء{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>الأعضاء</h1><p>{{ page.total }} عضوًا</p></div>
+  <div class="head-actions">
+    <a class="btn ghost" href="{{ url_for('members.cards') }}">{{ icon('id') }}طباعة كل الكارنيهات</a>
+    <a class="btn ghost" href="{{ url_for('reports.export', kind='members') }}">{{ icon('download') }}تصدير Excel</a>
+    <a class="btn" href="{{ url_for('members.new') }}">{{ icon('plus') }}تسجيل عضو</a>
+  </div>
+</div>
+
+<form class="toolbar" method="get">
+  <input class="grow" type="search" name="q" id="q" value="{{ q }}" placeholder="الاسم، رقم القيد، القسم، الهاتف أو باركود الكارنيه">
+  <select name="type" id="type" onchange="this.form.submit()">
+    <option value="">كل الصفات</option>
+    {% for k, v in MEMBER_TYPES.items() %}<option value="{{ k }}" {{ 'selected' if mtype == k }}>{{ v }}</option>{% endfor %}
+  </select>
+  <select name="f" id="f" onchange="this.form.submit()">
+    <option value="">الكل</option>
+    <option value="overdue" {{ 'selected' if f == 'overdue' }}>عليهم كتب متأخرة</option>
+    <option value="inactive" {{ 'selected' if f == 'inactive' }}>عضويات موقوفة</option>
+  </select>
+  <button class="btn ghost" type="submit">{{ icon('search') }}بحث</button>
+</form>
+
+<section class="panel">
+  <div class="tbl"><table>
+    <thead><tr><th>الاسم</th><th>رقم القيد</th><th>الصفة</th><th>القسم</th><th>الهاتف</th><th>معه الآن</th><th>العضوية</th><th></th></tr></thead>
+    <tbody>
+    {% for m in page.items %}
+      {% set act = m.active_loans %}{% set od = m.overdue_loans %}
+      <tr>
+        <td><a class="t-main" href="{{ url_for('members.detail', member_id=m.id) }}">{{ m.name }}</a><span class="code">{{ m.barcode }}</span></td>
+        <td class="num">{{ m.code }}</td>
+        <td><span class="pill muted">{{ m.type_label }}</span></td>
+        <td>{{ m.department or '—' }}{% if m.level %}<span class="t-sub" style="display:block">{{ m.level }}</span>{% endif %}</td>
+        <td class="num" dir="ltr" style="text-align:right">{{ m.phone or '—' }}</td>
+        <td>{% if act %}<span class="pill {{ 'bad' if od else 'ok' }}">{{ act|length }} كتاب{% if od %} · {{ od|length }} متأخر{% endif %}</span>{% else %}<span class="pill muted">لا شيء</span>{% endif %}</td>
+        <td>{% if not m.active %}<span class="pill bad">موقوفة</span>{% elif m.is_expired %}<span class="pill warn">منتهية</span>{% else %}<span class="pill ok">سارية</span>{% endif %}</td>
+        <td><div class="actions">
+          <a class="btn ghost sm" href="{{ url_for('circulation.checkout_view', member=m.barcode) }}">إعارة</a>
+          <a class="btn ghost sm" href="{{ url_for('members.card', member_id=m.id) }}" title="الكارنيه">{{ icon('id') }}</a>
+        </div></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="8" class="empty">{% if q or mtype or f %}<b>لا توجد نتائج</b>جرّب كلمات أخرى.{% else %}<b>لا يوجد أعضاء بعد</b>اضغط «تسجيل عضو» لإضافة أول طالب.{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {{ pager(page, 'members.index') }}
+</section>
+{% endblock %}

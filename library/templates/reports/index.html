@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon with context %}
+{% block title %}التقارير{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>التقارير</h1><p>من {{ start|ar_date }} إلى {{ end|ar_date }}</p></div>
+  <form class="toolbar" method="get">
+    <label class="hint" for="from">من</label><input type="date" id="from" name="from" value="{{ start.isoformat() }}">
+    <label class="hint" for="to">إلى</label><input type="date" id="to" name="to" value="{{ end.isoformat() }}">
+    <button class="btn" type="submit">عرض</button>
+  </form>
+</div>
+
+<div class="stats">
+  <div class="stat"><span class="lbl">{{ icon('out') }}إعارات الفترة</span><span class="val">{{ total_loans }}</span><span class="sub">{{ returned_n }} إرجاع خلال الفترة</span></div>
+  <div class="stat"><span class="lbl">{{ icon('clock') }}نسبة الإرجاع المتأخر</span><span class="val">{{ late_rate|round|int }}٪</span><span class="sub">من الكتب المُرجعة</span></div>
+  <div class="stat"><span class="lbl">{{ icon('coins') }}غرامات محصلة</span><span class="val">{{ collected|round|int }}</span><span class="sub">جنيه مصري خلال الفترة</span></div>
+  <div class="stat {{ 'alert' if unpaid }}"><span class="lbl">{{ icon('alert') }}غرامات غير مسددة</span><span class="val">{{ unpaid|round|int }}</span><span class="sub">جنيه مصري (الإجمالي)</span></div>
+</div>
+
+<div class="grid g-2">
+  <section class="panel">
+    <header><h2>الأكثر إعارة</h2></header>
+    <div class="tbl"><table><thead><tr><th>#</th><th>الكتاب</th><th>مرات الإعارة</th></tr></thead><tbody>
+      {% for b, n in top_books %}<tr><td class="num">{{ loop.index }}</td><td><a class="t-main" href="{{ url_for('books.detail', book_id=b.id) }}">{{ b.title }}</a><span class="t-sub">{{ b.author }}</span></td><td class="num">{{ n }}</td></tr>
+      {% else %}<tr><td colspan="3" class="empty">لا توجد إعارات في هذه الفترة.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+  <section class="panel">
+    <header><h2>الأعضاء الأكثر استعارة</h2></header>
+    <div class="tbl"><table><thead><tr><th>#</th><th>العضو</th><th>الإعارات</th></tr></thead><tbody>
+      {% for m, n in top_members %}<tr><td class="num">{{ loop.index }}</td><td><a class="t-main" href="{{ url_for('members.detail', member_id=m.id) }}">{{ m.name }}</a><span class="t-sub">{{ m.type_label }} · {{ m.department or '' }}</span></td><td class="num">{{ n }}</td></tr>
+      {% else %}<tr><td colspan="3" class="empty">لا توجد إعارات في هذه الفترة.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+</div>
+
+<div class="grid g-2">
+  <section class="panel">
+    <header><h2>الإعارات حسب التخصص</h2></header>
+    <div class="body">{% if by_cat %}<div class="chart-box"><canvas data-chart='{{ {"labels": by_cat|map(attribute=0)|list, "values": by_cat|map(attribute=1)|list}|tojson }}'></canvas></div>{% else %}<p class="empty">لا بيانات.</p>{% endif %}</div>
+  </section>
+  <section class="panel">
+    <header><h2>الإعارات حسب صفة العضو</h2></header>
+    <div class="body">{% if by_type %}<div class="chart-box"><canvas data-chart='{{ {"type":"doughnut","labels": by_type|map(attribute=0)|map("replace","student","طلاب")|map("replace","faculty","هيئة التدريس")|map("replace","staff","موظفون")|list, "values": by_type|map(attribute=1)|list}|tojson }}'></canvas></div>{% else %}<p class="empty">لا بيانات.</p>{% endif %}</div>
+  </section>
+</div>
+
+<div class="grid g-2">
+  <section class="panel">
+    <header><h2>كتب لم تُعر أبدًا</h2><span class="sub">مرشحة للمراجعة</span></header>
+    <div class="body"><div class="list">
+      {% for b in never %}<div class="li"><div><a class="t" href="{{ url_for('books.detail', book_id=b.id) }}" style="text-decoration:none">{{ b.title }}</a><div class="s">{{ b.category.name if b.category else '' }}</div></div><span class="code">{{ b.call_number or '' }}</span></div>
+      {% else %}<p class="hint" style="margin:0">كل الكتب أُعيرت مرة على الأقل.</p>{% endfor %}
+    </div></div>
+  </section>
+  <section class="panel">
+    <header><h2>نسخ مفقودة أو تالفة</h2><span class="sub">{{ lost|length }}</span></header>
+    <div class="body"><div class="list">
+      {% for c in lost %}<div class="li"><div><a class="t" href="{{ url_for('books.detail', book_id=c.book_id, hl=c.barcode) }}" style="text-decoration:none">{{ c.book.title }}</a><div class="s">{{ c.note or '' }}</div></div><span class="pill {{ 'bad' if c.status == 'lost' else 'warn' }}">{{ c.status_label }} · {{ c.barcode }}</span></div>
+      {% else %}<p class="hint" style="margin:0">لا توجد نسخ مفقودة أو تالفة.</p>{% endfor %}
+    </div></div>
+  </section>
+</div>
+
+<section class="panel">
+  <header><h2>تصدير البيانات</h2><span class="sub">ملفات CSV تفتح في Excel بالعربية</span></header>
+  <div class="body toolbar">
+    <a class="btn ghost" href="{{ url_for('reports.export', kind='books') }}">{{ icon('download') }}الكتب</a>
+    <a class="btn ghost" href="{{ url_for('reports.export', kind='copies') }}">{{ icon('download') }}النسخ والباركود</a>
+    <a class="btn ghost" href="{{ url_for('reports.export', kind='members') }}">{{ icon('download') }}الأعضاء</a>
+    <a class="btn ghost" href="{{ url_for('reports.export', kind='loans') }}">{{ icon('download') }}كل الإعارات</a>
+    <a class="btn ghost" href="{{ url_for('reports.export', kind='overdue') }}">{{ icon('download') }}المتأخرات</a>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}" defer></script>{% endblock %}

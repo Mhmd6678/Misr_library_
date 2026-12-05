@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon, loan_status, csrf with context %}
+{% block title %}إعارة{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>محطة الإعارة</h1><p>امسح كارنيه العضو، ثم امسح باركود كل كتاب يستعيره. يعمل مع قارئ الباركود أو كاميرا الموبايل.</p></div>
+  {% if member %}<a class="btn ghost" href="{{ url_for('circulation.checkout_view', clear=1) }}">عضو جديد</a>{% endif %}
+</div>
+
+<div class="station">
+  <div class="stack">
+    <form class="scan-card" method="post">{{ csrf() }}
+      <input type="hidden" name="step" value="member">
+      <h2><span class="step">1</span>كارنيه العضو</h2>
+      <p>امسح باركود الكارنيه أو اكتب رقم القيد ثم اضغط Enter.</p>
+      <div class="scan-input">
+        <input id="memberScan" name="member" autocomplete="off" placeholder="M0000001" {% if not member %}data-scan-focus{% endif %} value="">
+        <button type="button" class="btn cam" data-camera="#memberScan" aria-label="كاميرا">{{ icon('camera') }}</button>
+        <button class="btn" type="submit">بحث</button>
+      </div>
+    </form>
+
+    <form class="scan-card" method="post" {% if not member or problem %}style="opacity:.55"{% endif %}>{{ csrf() }}
+      <input type="hidden" name="step" value="copy">
+      <h2><span class="step">2</span>باركود الكتاب</h2>
+      <p>{% if member and not problem %}امسح الملصق الموجود على النسخة. تُسجَّل الإعارة فورًا.{% elif problem %}لا يمكن الإعارة لهذا العضو حاليًا.{% else %}امسح كارنيه العضو أولًا.{% endif %}</p>
+      <div class="scan-input">
+        <input id="copyScan" name="copy" autocomplete="off" placeholder="B0000001" {% if member and not problem %}data-scan-focus{% else %}disabled{% endif %}>
+        <button type="button" class="btn cam" data-camera="#copyScan" aria-label="كاميرا" {{ 'disabled' if not member or problem }}>{{ icon('camera') }}</button>
+        <button class="btn" type="submit" {{ 'disabled' if not member or problem }}>إعارة</button>
+      </div>
+    </form>
+  </div>
+
+  <section class="panel">
+    {% if member %}
+    <header>
+      <div class="member-card">
+        <span class="big-av">{{ member.name.replace('د. ','').replace('أ. ','')[:1] }}</span>
+        <div><h3><a href="{{ url_for('members.detail', member_id=member.id) }}" style="text-decoration:none">{{ member.name }}</a></h3>
+          <span class="t-sub">{{ member.type_label }} · {{ member.code }}{% if member.department %} · {{ member.department }}{% endif %}</span></div>
+      </div>
+      <span class="code">{{ member.barcode }}</span>
+    </header>
+    <div class="body stack" style="gap:14px">
+      {% if problem %}<div class="alert bad">{{ icon('alert') }}<span>{{ problem }}</span></div>
+      {% else %}<div class="alert ok">يمكن الإعارة. متبقٍ {{ limit - member.active_loans|length }} من {{ limit }} كتب.</div>{% endif %}
+      <div>
+        <div style="display:flex;justify-content:space-between;font-size:.85rem;color:var(--muted);margin-bottom:6px"><span>الكتب التي معه</span><span>{{ member.active_loans|length }} / {{ limit }}</span></div>
+        <div class="meter"><i style="width:{{ (member.active_loans|length / limit * 100) if limit else 0 }}%"></i></div>
+      </div>
+    </div>
+    <div class="tbl"><table>
+      <thead><tr><th>الكتاب</th><th>الاستحقاق</th><th>الحالة</th><th></th></tr></thead>
+      <tbody>
+      {% for l in member.active_loans %}
+        <tr>
+          <td><span class="t-main">{{ l.copy.book.title }}</span><span class="code">{{ l.copy.barcode }}</span></td>
+          <td class="num">{{ l.due_on|ar_date }}</td>
+          <td>{{ loan_status(l) }}</td>
+          <td><div class="actions">
+            <form method="post" action="{{ url_for('circulation.renew_loan', loan_id=l.id) }}">{{ csrf() }}<button class="btn ghost sm">تجديد</button></form>
+            <form method="post" action="{{ url_for('circulation.return_loan', loan_id=l.id) }}">{{ csrf() }}<button class="btn ghost sm">إرجاع</button></form>
+          </div></td>
+        </tr>
+      {% else %}<tr><td colspan="4" class="empty">لا توجد كتب مع هذا العضو حاليًا.</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+    {% set ready = member.reservations|selectattr('status','equalto','ready')|list %}
+    {% if ready %}<div class="body"><div class="alert info">جاهز له للاستلام: {% for r in ready %}<b>{{ r.book.title }}</b>{{ '، ' if not loop.last }}{% endfor %}</div></div>{% endif %}
+    {% else %}
+    <div class="empty" style="padding:70px 20px">
+      <div style="color:var(--gold-ink);width:56px;margin:0 auto 10px">{{ icon('id') }}</div>
+      <b>في انتظار كارنيه العضو</b>ستظهر هنا بيانات العضو والكتب التي معه وأي غرامات أو تأخير.
+    </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon, loan_status, csrf with context %}
+{% block title %}إرجاع{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>محطة الإرجاع</h1><p>امسح باركود النسخة فقط. يحسب النظام الغرامة تلقائيًا وينبّهك إن كان الكتاب محجوزًا لعضو آخر.</p></div>
+</div>
+<div class="station">
+  <form class="scan-card" method="post">{{ csrf() }}
+    <h2>{{ icon('in')|replace('<svg','<svg width="22" height="22" style="vertical-align:-5px;margin-inline-end:6px"')|safe }}باركود النسخة المُرجعة</h2>
+    <p>ضع المؤشر هنا وامسح الكتب واحدًا تلو الآخر.</p>
+    <div class="scan-input">
+      <input id="returnScan" name="copy" autocomplete="off" placeholder="B0000001" data-scan-focus>
+      <button type="button" class="btn cam" data-camera="#returnScan" aria-label="كاميرا">{{ icon('camera') }}</button>
+      <button class="btn" type="submit">إرجاع</button>
+    </div>
+  </form>
+  <section class="panel">
+    <header><h2>أُرجعت في هذه الجلسة</h2><span class="sub">{{ recent|length }} كتاب</span></header>
+    <div class="tbl"><table>
+      <thead><tr><th>الكتاب</th><th>من</th><th>الحالة</th><th></th></tr></thead>
+      <tbody>
+      {% for l in recent %}
+        <tr>
+          <td><span class="t-main">{{ l.copy.book.title }}</span><span class="code">{{ l.copy.barcode }}</span></td>
+          <td><a class="t-main" href="{{ url_for('members.detail', member_id=l.member_id) }}">{{ l.member.name }}</a><span class="t-sub">{{ l.member.code }}</span></td>
+          <td>{{ loan_status(l) }}</td>
+          <td>{% if l.fine_amount and not l.fine_paid %}<form method="post" action="{{ url_for('circulation.pay_fine', loan_id=l.id) }}">{{ csrf() }}<button class="btn sm gold">{{ icon('coins') }}تحصيل {{ l.fine_amount|money }}</button></form>{% endif %}</td>
+        </tr>
+      {% else %}<tr><td colspan="4" class="empty"><b>لم يُرجع شيء بعد</b>ستظهر الكتب هنا بمجرد مسحها.</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+</div>
+{% endblock %}

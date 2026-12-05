@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon with context %}
+{% block title %}ملصقات الباركود{% endblock %}
+{% block content %}
+<div class="page-head no-print">
+  <div><div class="crumbs"><a href="{{ url_for('books.index') }}">الكتب</a></div><h1>ملصقات الباركود</h1><p>{{ copies|length }} ملصق جاهز للطباعة. ألصق كل ملصق على النسخة المطابقة لرقمها.</p></div>
+  <div class="head-actions"><button class="btn" data-print>{{ icon('print') }}طباعة</button></div>
+</div>
+<div class="alert info no-print">نصيحة: اطبع على ورق ملصقات A4 واختر «بدون هوامش» من إعدادات الطباعة للحصول على أفضل نتيجة.</div>
+{% if copies %}
+<div class="labels">
+  {% for c in copies %}
+  <div class="label">
+    <span class="lib">{{ get_setting('library_name') }}</span>
+    <span class="ti">{{ c.book.title }}</span>
+    <img src="{{ url_for('api.barcode_image', value=c.barcode, h=11) }}" alt="{{ c.barcode }}">
+    <span class="cn">{{ c.book.call_number or '' }}</span>
+  </div>
+  {% endfor %}
+</div>
+{% else %}<div class="panel empty"><b>لا توجد نسخ</b>أضف كتبًا أولًا.</div>{% endif %}
+{% endblock %}

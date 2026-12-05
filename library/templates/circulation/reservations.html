@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon, pager, csrf with context %}
+{% block title %}الحجوزات{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>الحجوزات</h1><p>يُحجز الكتاب عند نفاد نسخه، ويصبح «جاهزًا للاستلام» تلقائيًا عند إرجاع أول نسخة.</p></div>
+</div>
+<nav class="tabs" aria-label="تصفية">
+  <a href="{{ url_for('circulation.reservations', status='open') }}" class="{{ 'on' if status == 'open' }}">القائمة</a>
+  <a href="{{ url_for('circulation.reservations', status='all') }}" class="{{ 'on' if status == 'all' }}">كل الحجوزات</a>
+</nav>
+<section class="panel">
+  <div class="tbl"><table>
+    <thead><tr><th>الكتاب</th><th>العضو</th><th>تاريخ الحجز</th><th>الحالة</th><th></th></tr></thead>
+    <tbody>
+    {% for r in page.items %}
+      <tr>
+        <td><a class="t-main" href="{{ url_for('books.detail', book_id=r.book_id) }}">{{ r.book.title }}</a><span class="t-sub">{{ r.book.available_copies }} نسخة متاحة</span></td>
+        <td><a class="t-main" href="{{ url_for('members.detail', member_id=r.member_id) }}">{{ r.member.name }}</a><span class="t-sub">{{ r.member.code }} · {{ r.member.phone or '' }}</span></td>
+        <td class="num">{{ r.created_at.date()|ar_date }}</td>
+        <td><span class="pill {{ {'waiting':'info','ready':'ok','fulfilled':'muted','cancelled':'muted'}[r.status] }}">{{ r.status_label }}</span></td>
+        <td><div class="actions">
+          {% if r.status == 'ready' %}<a class="btn sm" href="{{ url_for('circulation.checkout_view', member=r.member.barcode) }}">تسليم</a>{% endif %}
+          {% if r.status in ('waiting','ready') %}
+          <form method="post" action="{{ url_for('circulation.cancel_reservation', res_id=r.id) }}" data-confirm="إلغاء حجز «{{ r.book.title }}» لـ {{ r.member.name }}؟">{{ csrf() }}<button class="btn ghost sm">إلغاء</button></form>
+          {% endif %}
+        </div></td>
+      </tr>
+    {% else %}<tr><td colspan="5" class="empty"><b>لا توجد حجوزات</b>يمكن الحجز من صفحة أي كتاب نفدت نسخه.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+  {{ pager(page, 'circulation.reservations') }}
+</section>
+{% endblock %}

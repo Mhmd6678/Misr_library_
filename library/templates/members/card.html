@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon with context %}
+{% block title %}كارنيهات الأعضاء{% endblock %}
+{% block content %}
+<div class="page-head no-print">
+  <div><div class="crumbs"><a href="{{ url_for('members.index') }}">الأعضاء</a></div><h1>{{ 'كارنيه العضو' if members|length == 1 else 'كارنيهات الأعضاء' }}</h1><p>{{ members|length }} كارنيه بمقاس البطاقة القياسي 85.6 × 54 مم.</p></div>
+  <div class="head-actions"><button class="btn" data-print>{{ icon('print') }}طباعة</button></div>
+</div>
+<div class="cards">{% include "members/_card.html" %}</div>
+{% endblock %}
