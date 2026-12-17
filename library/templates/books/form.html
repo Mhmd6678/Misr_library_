@@ -15,10 +15,10 @@
       <label class="full">عنوان الكتاب <span class="req">*</span><input id="title" name="title" required value="{{ book.title or '' }}"></label>
       <label>المؤلف <span class="req">*</span><input id="author" name="author" required value="{{ book.author or '' }}"></label>
       <label>الناشر<input id="publisher" name="publisher" value="{{ book.publisher or '' }}"></label>
-      <label>التخصص
+      <label>القسم / التخصص
         <select id="category_id" name="category_id">
           <option value="">— بدون —</option>
-          {% for c in categories %}<option value="{{ c.id }}" {{ 'selected' if book.category_id == c.id }}>{{ c.name }}</option>{% endfor %}
+          {% for c in categories %}<optgroup label="{{ c.name }}"><option value="{{ c.id }}" {{ 'selected' if book.category_id == c.id }}>القسم الرئيسي: {{ c.name }}</option>{% for child in c.children %}<option value="{{ child.id }}" {{ 'selected' if book.category_id == child.id }}>{{ child.name }}</option>{% endfor %}</optgroup>{% endfor %}
         </select>
       </label>
       <label>رقم التصنيف / الرف<input id="call_number" name="call_number" placeholder="مثال: 658.4 ع ب" value="{{ book.call_number or '' }}"></label>

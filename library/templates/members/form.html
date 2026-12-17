@@ -11,11 +11,19 @@
 </div>
 <section class="panel">
   <div class="body">
-    <form method="post" class="form">{{ csrf() }}
+    <form method="post" class="form" enctype="multipart/form-data">{{ csrf() }}
       <label class="full">الاسم بالكامل <span class="req">*</span><input id="name" name="name" required value="{{ m.name or '' }}"></label>
       <label>رقم القيد / الرقم الوظيفي <span class="req">*</span><input id="code" name="code" required value="{{ m.code or '' }}"></label>
       <label>الصفة
         <select id="member_type" name="member_type">{% for k, v in MEMBER_TYPES.items() %}<option value="{{ k }}" {{ 'selected' if m.member_type == k }}>{{ v }}</option>{% endfor %}</select>
+      </label>
+      <label class="full">صورة الطالب / العضو
+        <input id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp">
+        <span class="hint">اختياري — JPG أو PNG أو WebP، بحد أقصى 5 ميجابايت.</span>
+        {% if m.photo_filename %}
+        <span class="hint">توجد صورة حالية. ارفع صورة جديدة لاستبدالها أو حدّد حذف الصورة.</span>
+        <label class="check"><input type="checkbox" name="remove_photo" value="1"> حذف الصورة الحالية</label>
+        {% endif %}
       </label>
       <label>القسم<input id="department" name="department" list="depts" value="{{ m.department or '' }}">
         <datalist id="depts"><option>نظم المعلومات الإدارية</option><option>المحاسبة</option><option>إدارة الأعمال</option><option>التسويق</option><option>شؤون الطلاب</option></datalist></label>

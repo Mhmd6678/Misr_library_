@@ -4,8 +4,24 @@ from . import db
 from .models import Book, Category, Copy, Loan, Member, Reservation, User
 from .utils import DEFAULT_SETTINGS, copy_barcode, get_setting, member_barcode, set_setting
 
-CATEGORIES = ["نظم المعلومات", "المحاسبة", "إدارة الأعمال", "التسويق", "الاقتصاد",
-              "الإحصاء", "القانون", "علوم الحاسب", "اللغات", "مراجع عامة"]
+CATEGORIES = ["المحاسبة", "الإدارة", "القانون", "علوم الحاسب", "الاقتصاد", "الكتب العامة",
+              "مشاريع التخرج", "رسائل الدكتوراه والماجستير"]
+DEMO_CATEGORY_PARENTS = {
+    "نظم المعلومات": "علوم الحاسب",
+    "إدارة الأعمال": "الإدارة",
+    "التسويق": "الإدارة",
+    "الإحصاء": "الاقتصاد",
+    "اللغات": "الكتب العامة",
+    "مراجع عامة": "الكتب العامة",
+}
+LEGACY_PARENT_CATEGORIES = {
+    "نظم المعلومات": "علوم الحاسب",
+    "إدارة الأعمال": "الإدارة",
+    "التسويق": "الإدارة",
+    "الإحصاء": "الاقتصاد",
+    "اللغات": "الكتب العامة",
+    "مراجع عامة": "الكتب العامة",
+}
 
 
 def ensure_defaults():
@@ -14,8 +30,17 @@ def ensure_defaults():
     for k, v in DEFAULT_SETTINGS.items():
         if not db.session.get(Setting, k):
             set_setting(k, v)
-    if Category.query.count() == 0:
-        db.session.add_all(Category(name=n) for n in CATEGORIES)
+    categories = {c.name: c for c in Category.query.all()}
+    for name in CATEGORIES:
+        if name not in categories:
+            categories[name] = Category(name=name)
+            db.session.add(categories[name])
+    db.session.flush()
+    for old_name, parent_name in LEGACY_PARENT_CATEGORIES.items():
+        old_category = categories.get(old_name)
+        parent = categories.get(parent_name)
+        if old_category and parent and old_category.id != parent.id and old_category.parent_id is None:
+            old_category.parent = parent
     if User.query.count() == 0:
         u = User(username="admin", full_name="مدير النظام", role="admin")
         u.set_password("admin123")
@@ -65,7 +90,8 @@ def seed_demo():
     ]
     objs = []
     for t, a, p, isbn, y, cn, c, n in books:
-        b = Book(title=t, author=a, publisher=p, isbn=isbn, year=y, call_number=cn, category=cat[c],
+        category = cat.get(c) or cat[DEMO_CATEGORY_PARENTS.get(c, c)]
+        b = Book(title=t, author=a, publisher=p, isbn=isbn, year=y, call_number=cn, category=category,
                  language="الإنجليزية" if t.isascii() else "العربية")
         db.session.add(b)
         _add_copies(b, n)

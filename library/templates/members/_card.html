@@ -9,7 +9,7 @@
       <div class="nm">{{ m.name }}</div>
       <div class="meta">{{ m.type_label }}{% if m.department %} · {{ m.department }}{% endif %}<br>رقم القيد: {{ m.code }}<br>صالحة حتى: {{ m.expires_on|ar_date }}</div>
     </div>
-    <div class="photo">صورة</div>
+    <div class="photo">{% if m.photo_filename %}<img src="{{ url_for('members.photo', member_id=m.id) }}" alt="صورة {{ m.name }}">{% else %}صورة{% endif %}</div>
   </div>
   <div class="bc"><img src="{{ url_for('api.barcode_image', value=m.barcode, h=9) }}" alt="{{ m.barcode }}"></div>
 </div>

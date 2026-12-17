@@ -30,14 +30,16 @@ def index():
                                                  Book.call_number.ilike(like), Book.publisher.ilike(like),
                                                  Copy.barcode == q.upper())).distinct()
     if cat:
-        query = query.filter(Book.category_id == cat)
+        category = db.session.get(Category, cat)
+        category_ids = [cat] + [child.id for child in category.children] if category else [cat]
+        query = query.filter(Book.category_id.in_(category_ids))
     if avail == "yes":
         query = query.filter(Book.copies.any(Copy.status == "available"))
     elif avail == "no":
         query = query.filter(~Book.copies.any(Copy.status == "available"))
     page = query.order_by(Book.title).paginate(per_page=15, error_out=False)
     return render_template("books/index.html", page=page, q=q, cat=cat, avail=avail,
-                           categories=Category.query.order_by(Category.name).all())
+                           categories=Category.query.filter_by(parent_id=None).order_by(Category.name).all())
 
 
 def _fill(book, f):
@@ -79,7 +81,7 @@ def new():
             db.session.commit()
             flash(f"تمت إضافة «{book.title}» مع {n} نسخة. يمكنك طباعة ملصقات الباركود الآن.", "success")
             return redirect(url_for("books.detail", book_id=book.id))
-    return render_template("books/form.html", book=book, categories=Category.query.order_by(Category.name).all())
+    return render_template("books/form.html", book=book, categories=Category.query.filter_by(parent_id=None).order_by(Category.name).all())
 
 
 @bp.route("/<int:book_id>/edit", methods=["GET", "POST"])
@@ -95,7 +97,7 @@ def edit(book_id):
             db.session.commit()
             flash("تم حفظ التعديلات.", "success")
             return redirect(url_for("books.detail", book_id=book.id))
-    return render_template("books/form.html", book=book, categories=Category.query.order_by(Category.name).all())
+    return render_template("books/form.html", book=book, categories=Category.query.filter_by(parent_id=None).order_by(Category.name).all())
 
 
 @bp.route("/<int:book_id>/delete", methods=["POST"])

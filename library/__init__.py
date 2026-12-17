@@ -6,6 +6,7 @@ import click
 from flask import Flask, abort, request, session
 from flask_login import LoginManager
 from flask_sqlalchemy import SQLAlchemy
+from sqlalchemy import inspect, text
 
 db = SQLAlchemy()
 login_manager = LoginManager()
@@ -70,6 +71,14 @@ def create_app(test_config=None):
 
     with app.app_context():
         db.create_all()
+        category_columns = {column["name"] for column in inspect(db.engine).get_columns("category")}
+        if "parent_id" not in category_columns:
+            with db.engine.begin() as connection:
+                connection.execute(text("ALTER TABLE category ADD COLUMN parent_id INTEGER REFERENCES category(id)"))
+        member_columns = {column["name"] for column in inspect(db.engine).get_columns("member")}
+        if "photo_filename" not in member_columns:
+            with db.engine.begin() as connection:
+                connection.execute(text("ALTER TABLE member ADD COLUMN photo_filename VARCHAR(255)"))
         from .seed import ensure_defaults
         ensure_defaults()
 

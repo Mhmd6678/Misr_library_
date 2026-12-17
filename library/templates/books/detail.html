@@ -4,7 +4,7 @@
 {% block content %}
 <div class="page-head">
   <div>
-    <div class="crumbs"><a href="{{ url_for('books.index') }}">الكتب</a> / {{ book.category.name if book.category else 'بدون تصنيف' }}</div>
+    <div class="crumbs"><a href="{{ url_for('books.index') }}">الكتب</a> / {{ book.category.full_name if book.category else 'بدون تصنيف' }}</div>
     <h1>{{ book.title }}</h1>
     <p>{{ book.author }}{% if book.publisher %} · {{ book.publisher }}{% endif %}{% if book.year %} · {{ book.year }}{% endif %}</p>
   </div>
@@ -79,7 +79,7 @@
         <dl class="dl">
           <dt>رقم التصنيف</dt><dd><span class="code">{{ book.call_number or '—' }}</span></dd>
           <dt>ISBN</dt><dd dir="ltr" style="text-align:right">{{ book.isbn or '—' }}</dd>
-          <dt>التخصص</dt><dd>{{ book.category.name if book.category else '—' }}</dd>
+          <dt>القسم / التخصص</dt><dd>{{ book.category.full_name if book.category else '—' }}</dd>
           <dt>اللغة</dt><dd>{{ book.language or '—' }}</dd>
           <dt>الطبعة</dt><dd>{{ book.edition or '—' }}</dd>
           <dt>الصفحات</dt><dd>{{ book.pages or '—' }}</dd>

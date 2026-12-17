@@ -14,8 +14,8 @@
 <form class="toolbar" method="get">
   <input class="grow" type="search" name="q" id="q" value="{{ q }}" placeholder="العنوان، المؤلف، الناشر، ISBN، رقم التصنيف أو باركود نسخة">
   <select name="cat" id="cat" onchange="this.form.submit()">
-    <option value="">كل التخصصات</option>
-    {% for c in categories %}<option value="{{ c.id }}" {{ 'selected' if cat == c.id }}>{{ c.name }}</option>{% endfor %}
+    <option value="">كل الأقسام</option>
+    {% for c in categories %}<optgroup label="{{ c.name }}"><option value="{{ c.id }}" {{ 'selected' if cat == c.id }}>كل كتب {{ c.name }}</option>{% for child in c.children %}<option value="{{ child.id }}" {{ 'selected' if cat == child.id }}>{{ child.name }}</option>{% endfor %}</optgroup>{% endfor %}
   </select>
   <select name="avail" id="avail" onchange="this.form.submit()">
     <option value="">كل الحالات</option>
@@ -34,7 +34,7 @@
       <tr>
         <td><input type="checkbox" name="sel" value="{{ b.id }}" aria-label="تحديد"></td>
         <td><a class="t-main" href="{{ url_for('books.detail', book_id=b.id) }}">{{ b.title }}</a><span class="t-sub">{{ b.author }}{% if b.publisher %} · {{ b.publisher }}{% endif %}</span></td>
-        <td>{{ b.category.name if b.category else '—' }}</td>
+        <td>{{ b.category.full_name if b.category else '—' }}</td>
         <td><span class="code">{{ b.call_number or '—' }}</span></td>
         <td class="num" dir="ltr" style="text-align:right">{{ b.isbn or '—' }}</td>
         <td class="num">{{ b.year or '—' }}</td>

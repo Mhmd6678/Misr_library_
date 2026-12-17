@@ -2,7 +2,7 @@
 {% from "partials/macros.html" import icon, csrf with context %}
 {% block title %}الإعدادات{% endblock %}
 {% block content %}
-<div class="page-head"><div><h1>الإعدادات</h1><p>قواعد الإعارة والغرامات، وتصنيفات الكتب.</p></div></div>
+<div class="page-head"><div><h1>الإعدادات</h1><p>قواعد الإعارة والغرامات، وأقسام المكتبة.</p></div></div>
 <div class="grid g-main">
   <section class="panel">
     <header><h2>قواعد الإعارة</h2></header>
@@ -18,18 +18,24 @@
     </div>
   </section>
   <section class="panel">
-    <header><h2>التصنيفات</h2><span class="sub">{{ categories|length }}</span></header>
+    <header><h2>أقسام المكتبة</h2><span class="sub">{{ categories|length }} أقسام رئيسية</span></header>
     <div class="body">
       <div class="list">
       {% for c in categories %}
-        <div class="li"><div><div class="t">{{ c.name }}</div><div class="s">{{ c.books|length }} كتاب</div></div>
-          {% if not c.books %}<form method="post" action="{{ url_for('admin.delete_category', cid=c.id) }}" data-confirm="حذف تصنيف «{{ c.name }}»؟">{{ csrf() }}<button class="btn ghost sm" aria-label="حذف">{{ icon('trash') }}</button></form>{% endif %}
+        <div class="li" style="display:block">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><div><div class="t">{{ c.name }}</div><div class="s">{{ c.books|length }} كتاب في القسم الرئيسي · {{ c.children|length }} أقسام فرعية</div></div><span class="pill info">قسم رئيسي</span></div>
+          {% if c.children %}<div class="list" style="margin:10px 18px 0 0;border-right:2px solid var(--line);padding-right:12px">
+            {% for child in c.children %}<div class="li"><div><div class="t">{{ child.name }}</div><div class="s">{{ child.books|length }} كتاب</div></div>
+              {% if not child.books and not child.children %}<form method="post" action="{{ url_for('admin.delete_category', cid=child.id) }}" data-confirm="حذف القسم الفرعي «{{ child.name }}» من «{{ c.name }}»؟">{{ csrf() }}<button class="btn ghost sm" aria-label="حذف">{{ icon('trash') }}</button></form>{% endif %}
+            </div>{% endfor %}
+          </div>{% endif %}
         </div>
       {% endfor %}
       </div>
-      <form method="post" action="{{ url_for('admin.add_category') }}" style="display:flex;gap:8px;margin-top:14px">{{ csrf() }}
-        <input class="input" id="catname" name="name" placeholder="اسم تصنيف جديد" required>
-        <button class="btn" type="submit">إضافة</button>
+      <form method="post" action="{{ url_for('admin.add_category') }}" class="form" style="margin-top:18px">{{ csrf() }}
+        <label>القسم الرئيسي<select name="parent_id" required><option value="">اختر القسم الرئيسي</option>{% for c in categories %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></label>
+        <label>اسم القسم الفرعي<input class="input" id="catname" name="name" maxlength="80" placeholder="مثال: المحاسبة المالية" required></label>
+        <div class="form-actions"><button class="btn" type="submit">{{ icon('plus') }}إضافة قسم فرعي</button></div>
       </form>
     </div>
   </section>

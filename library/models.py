@@ -47,7 +47,14 @@ def load_user(uid):
 class Category(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(80), unique=True, nullable=False)
+    parent_id = db.Column(db.Integer, db.ForeignKey("category.id"), index=True)
+    parent = db.relationship("Category", remote_side=[id], back_populates="children")
+    children = db.relationship("Category", back_populates="parent", order_by="Category.name")
     books = db.relationship("Book", back_populates="category")
+
+    @property
+    def full_name(self):
+        return f"{self.parent.name} / {self.name}" if self.parent else self.name
 
 
 class Book(db.Model):
@@ -111,6 +118,7 @@ class Member(db.Model):
     member_type = db.Column(db.String(20), default="student", nullable=False)
     department = db.Column(db.String(100))
     level = db.Column(db.String(30))  # الفرقة الدراسية
+    photo_filename = db.Column(db.String(255))
     phone = db.Column(db.String(30))
     email = db.Column(db.String(120))
     expires_on = db.Column(db.Date)

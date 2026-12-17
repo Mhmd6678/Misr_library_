@@ -79,21 +79,23 @@ def settings():
         flash("تم حفظ الإعدادات.", "success")
         return redirect(url_for("admin.settings"))
     values = {k: get_setting(k) for k in SETTING_LABELS}
+    categories = Category.query.filter_by(parent_id=None).order_by(Category.name).all()
     return render_template("admin/settings.html", labels=SETTING_LABELS, values=values,
-                           categories=Category.query.order_by(Category.name).all())
+                           categories=categories)
 
 
 @bp.route("/categories", methods=["POST"])
 @admin_required
 def add_category():
     name = request.form.get("name", "").strip()
-    if name and not Category.query.filter_by(name=name).first():
-        db.session.add(Category(name=name))
-        log("إضافة تصنيف", name)
+    parent = db.session.get(Category, request.form.get("parent_id", type=int))
+    if name and parent and parent.parent_id is None and not Category.query.filter_by(name=name).first():
+        db.session.add(Category(name=name, parent=parent))
+        log("إضافة قسم فرعي", f"{parent.name} / {name}")
         db.session.commit()
-        flash("تمت إضافة التصنيف.", "success")
+        flash("تمت إضافة القسم الفرعي.", "success")
     else:
-        flash("اسم التصنيف فارغ أو موجود بالفعل.", "error")
+        flash("اختر قسمًا رئيسيًا، وأدخل اسمًا فرعيًا غير مستخدم.", "error")
     return redirect(url_for("admin.settings"))
 
 
@@ -101,8 +103,10 @@ def add_category():
 @admin_required
 def delete_category(cid):
     c = db.get_or_404(Category, cid)
-    if c.books:
-        flash("لا يمكن حذف تصنيف مرتبط بكتب.", "error")
+    if c.parent_id is None:
+        flash("الأقسام الرئيسية ثابتة ولا يمكن حذفها.", "error")
+    elif c.books or c.children:
+        flash("لا يمكن حذف قسم فرعي مرتبط بكتب أو أقسام أخرى.", "error")
     else:
         db.session.delete(c)
         db.session.commit()
