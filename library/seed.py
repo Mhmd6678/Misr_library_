@@ -1,3 +1,4 @@
+import os
 from datetime import date, timedelta
 
 from . import db
@@ -43,7 +44,7 @@ def ensure_defaults():
             old_category.parent = parent
     if User.query.count() == 0:
         u = User(username="admin", full_name="مدير النظام", role="admin")
-        u.set_password("admin123")
+        u.set_password(os.environ.get("INITIAL_ADMIN_PASSWORD") or "admin123")
         db.session.add(u)
     db.session.commit()
 

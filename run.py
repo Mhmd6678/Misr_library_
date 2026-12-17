@@ -3,13 +3,14 @@
     python run.py           تشغيل عادي (للاستخدام اليومي على شبكة المعهد)
     python run.py --dev     وضع التطوير (يعيد التحميل تلقائيًا عند تعديل الكود)
 """
+import os
 import socket
 import sys
 
 from library import create_app
 
 app = create_app()
-PORT = 5000
+PORT = int(os.environ.get("PORT", "5000"))
 
 
 def lan_ip():
