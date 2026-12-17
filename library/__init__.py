@@ -16,7 +16,11 @@ login_manager.login_message_category = "warning"
 
 
 def create_app(test_config=None):
-    app = Flask(__name__, instance_relative_config=True)
+    configured_instance_path = os.environ.get("LIBRARY_INSTANCE_PATH")
+    app_kwargs = {"instance_relative_config": True}
+    if configured_instance_path:
+        app_kwargs["instance_path"] = os.path.abspath(configured_instance_path)
+    app = Flask(__name__, **app_kwargs)
     os.makedirs(app.instance_path, exist_ok=True)
 
     app.config.update(
