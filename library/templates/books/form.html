@@ -21,7 +21,14 @@
           {% for c in categories %}<optgroup label="{{ c.name }}"><option value="{{ c.id }}" {{ 'selected' if book.category_id == c.id }}>القسم الرئيسي: {{ c.name }}</option>{% for child in c.children %}<option value="{{ child.id }}" {{ 'selected' if book.category_id == child.id }}>{{ child.name }}</option>{% endfor %}</optgroup>{% endfor %}
         </select>
       </label>
-      <label>رقم التصنيف / الرف<input id="call_number" name="call_number" placeholder="مثال: 658.4 ع ب" value="{{ book.call_number or '' }}"></label>
+      <label>الفئة الرئيسية في ديوي
+        <select id="dewey_class" name="dewey_class" {{ 'required' if not book.id }}>
+          <option value="">اختر فئة ديوي</option>
+          {% for code, label in dewey_classes %}<option value="{{ code }}" {{ 'selected' if book.dewey_class_code == code }}>{{ code }}–{{ '%03d'|format(code|int + 99) }} · {{ label }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>رقم ديوي <span class="req">*</span><input id="dewey_number" name="dewey_number" type="text" dir="ltr" inputmode="decimal" pattern="[0-9]{1,3}(\.[0-9]+)?" placeholder="مثال: 657.42" value="{{ book.dewey_number or '' }}" {{ 'required' if not book.id }}><span class="hint">أمثلة إرشادية: الحاسوب 004، الاقتصاد 330، القانون 340، المحاسبة 657، الإدارة 658.</span></label>
+      <label>رمز المؤلف / الرف<input id="call_number" name="call_number" placeholder="مثال: أ م" value="{{ book.call_number or '' }}"></label>
       <label>ISBN<input id="isbn" name="isbn" dir="ltr" inputmode="numeric" value="{{ book.isbn or '' }}"><span class="hint">يمكن مسح الباركود المطبوع على غلاف الكتاب هنا مباشرة.</span></label>
       <label>سنة النشر<input id="year" name="year" type="number" min="1800" max="2100" value="{{ book.year or '' }}"></label>
       <label>الطبعة<input id="edition" name="edition" value="{{ book.edition or '' }}"></label>
@@ -37,4 +44,10 @@
     </form>
   </div>
 </section>
+<script>
+  document.getElementById("dewey_class")?.addEventListener("change", event => {
+    const code = event.target.value;
+    if (code) document.getElementById("dewey_number").value = code;
+  });
+</script>
 {% endblock %}

@@ -1,9 +1,10 @@
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from flask_login import login_required
-from sqlalchemy import or_
+from sqlalchemy import Float, cast, func, or_
 
 from .. import db
 from ..models import COPY_STATUS, Book, Category, Copy, Loan
+from ..dewey import DEWEY_CLASSES, dewey_class_code
 from ..services import CirculationError, find_member, reserve
 from ..utils import admin_required, copy_barcode, log
 
@@ -22,23 +23,29 @@ def _int(v, default=None):
 def index():
     q = request.args.get("q", "").strip()
     cat = _int(request.args.get("cat"))
+    dewey = request.args.get("dewey", "").strip()
     avail = request.args.get("avail", "")
     query = Book.query
     if q:
         like = f"%{q}%"
         query = query.outerjoin(Copy).filter(or_(Book.title.ilike(like), Book.author.ilike(like), Book.isbn.ilike(like),
                                                  Book.call_number.ilike(like), Book.publisher.ilike(like),
+                                                 Book.dewey_number.ilike(like),
                                                  Copy.barcode == q.upper())).distinct()
     if cat:
         category = db.session.get(Category, cat)
         category_ids = [cat] + [child.id for child in category.children] if category else [cat]
         query = query.filter(Book.category_id.in_(category_ids))
+    valid_dewey = {code for code, _ in DEWEY_CLASSES}
+    if dewey in valid_dewey:
+        query = query.filter(func.substr(Book.dewey_number, 1, 1) == dewey[0])
     if avail == "yes":
         query = query.filter(Book.copies.any(Copy.status == "available"))
     elif avail == "no":
         query = query.filter(~Book.copies.any(Copy.status == "available"))
-    page = query.order_by(Book.title).paginate(per_page=15, error_out=False)
-    return render_template("books/index.html", page=page, q=q, cat=cat, avail=avail,
+    page = query.order_by(Book.dewey_number.is_(None), cast(Book.dewey_number, Float), Book.title).paginate(per_page=15, error_out=False)
+    return render_template("books/index.html", page=page, q=q, cat=cat, dewey=dewey, avail=avail,
+                           dewey_classes=DEWEY_CLASSES,
                            categories=Category.query.filter_by(parent_id=None).order_by(Category.name).all())
 
 
@@ -51,6 +58,7 @@ def _fill(book, f):
     book.edition = f.get("edition", "").strip() or None
     book.language = f.get("language", "").strip() or None
     book.pages = _int(f.get("pages"))
+    book.dewey_number = f.get("dewey_number", "").strip() or None
     book.call_number = f.get("call_number", "").strip() or None
     book.description = f.get("description", "").strip() or None
     book.category_id = _int(f.get("category_id"))
@@ -64,14 +72,29 @@ def _add_copies(book, n):
         c.barcode = copy_barcode(c.id)
 
 
+def _dewey_error(book, form, required=False):
+    number = book.dewey_number
+    if not number:
+        return "رقم ديوي مطلوب للكتاب الجديد." if required else None
+    parts = number.split(".")
+    if (len(parts) > 2 or not parts[0].isdigit() or len(parts[0]) > 3
+            or (len(parts) == 2 and (not parts[1] or not parts[1].isdigit()))):
+        return "رقم ديوي يجب أن يكون أرقامًا من 000 إلى 999، ويمكن إضافة فاصلة عشرية مثل 657.42."
+    selected_class = form.get("dewey_class", "")
+    if selected_class and selected_class != dewey_class_code(number):
+        return "الفئة الرئيسية لا تطابق بداية رقم ديوي."
+    return None
+
+
 @bp.route("/new", methods=["GET", "POST"])
 @login_required
 def new():
     book = Book()
     if request.method == "POST":
         _fill(book, request.form)
-        if not book.title or not book.author:
-            flash("العنوان واسم المؤلف مطلوبان.", "error")
+        error = _dewey_error(book, request.form, required=True) or ("العنوان واسم المؤلف مطلوبان." if not book.title or not book.author else None)
+        if error:
+            flash(error, "error")
         else:
             n = max(1, min(200, _int(request.form.get("copies"), 1)))
             db.session.add(book)
@@ -81,7 +104,7 @@ def new():
             db.session.commit()
             flash(f"تمت إضافة «{book.title}» مع {n} نسخة. يمكنك طباعة ملصقات الباركود الآن.", "success")
             return redirect(url_for("books.detail", book_id=book.id))
-    return render_template("books/form.html", book=book, categories=Category.query.filter_by(parent_id=None).order_by(Category.name).all())
+    return render_template("books/form.html", book=book, dewey_classes=DEWEY_CLASSES, categories=Category.query.filter_by(parent_id=None).order_by(Category.name).all())
 
 
 @bp.route("/<int:book_id>/edit", methods=["GET", "POST"])
@@ -90,14 +113,15 @@ def edit(book_id):
     book = db.get_or_404(Book, book_id)
     if request.method == "POST":
         _fill(book, request.form)
-        if not book.title or not book.author:
-            flash("العنوان واسم المؤلف مطلوبان.", "error")
+        error = _dewey_error(book, request.form) or ("العنوان واسم المؤلف مطلوبان." if not book.title or not book.author else None)
+        if error:
+            flash(error, "error")
         else:
             log("تعديل كتاب", book.title)
             db.session.commit()
             flash("تم حفظ التعديلات.", "success")
             return redirect(url_for("books.detail", book_id=book.id))
-    return render_template("books/form.html", book=book, categories=Category.query.filter_by(parent_id=None).order_by(Category.name).all())
+    return render_template("books/form.html", book=book, dewey_classes=DEWEY_CLASSES, categories=Category.query.filter_by(parent_id=None).order_by(Category.name).all())
 
 
 @bp.route("/<int:book_id>/delete", methods=["POST"])

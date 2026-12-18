@@ -77,7 +77,8 @@
       <header><h2>بيانات الكتاب</h2></header>
       <div class="body">
         <dl class="dl">
-          <dt>رقم التصنيف</dt><dd><span class="code">{{ book.call_number or '—' }}</span></dd>
+          <dt>رقم ديوي</dt><dd><span class="code">{{ book.dewey_number or '—' }}</span>{% if book.dewey_class_label %}<span class="hint">{{ book.dewey_class_label }}</span>{% endif %}</dd>
+          <dt>رمز الرف</dt><dd><span class="code">{{ book.shelf_mark or '—' }}</span></dd>
           <dt>ISBN</dt><dd dir="ltr" style="text-align:right">{{ book.isbn or '—' }}</dd>
           <dt>القسم / التخصص</dt><dd>{{ book.category.full_name if book.category else '—' }}</dd>
           <dt>اللغة</dt><dd>{{ book.language or '—' }}</dd>

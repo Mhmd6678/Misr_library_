@@ -84,7 +84,7 @@
   <div class="dbody"><div id="reader"></div><p id="cameraMsg" class="hint" style="margin:10px 0 0"></p></div>
 </dialog>
 
-<script src="{{ url_for('static', filename='vendor/html5-qrcode.min.js') }}" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
 {% block scripts %}{% endblock %}
 <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
 </body>

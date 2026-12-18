@@ -17,6 +17,10 @@
     <option value="">كل الأقسام</option>
     {% for c in categories %}<optgroup label="{{ c.name }}"><option value="{{ c.id }}" {{ 'selected' if cat == c.id }}>كل كتب {{ c.name }}</option>{% for child in c.children %}<option value="{{ child.id }}" {{ 'selected' if cat == child.id }}>{{ child.name }}</option>{% endfor %}</optgroup>{% endfor %}
   </select>
+  <select name="dewey" id="dewey" onchange="this.form.submit()">
+    <option value="">كل فئات ديوي</option>
+    {% for code, label in dewey_classes %}<option value="{{ code }}" {{ 'selected' if dewey == code }}>{{ code }}–{{ '%03d'|format(code|int + 99) }} · {{ label }}</option>{% endfor %}
+  </select>
   <select name="avail" id="avail" onchange="this.form.submit()">
     <option value="">كل الحالات</option>
     <option value="yes" {{ 'selected' if avail == 'yes' }}>له نسخ متاحة</option>
@@ -27,7 +31,7 @@
 
 <section class="panel">
   <div class="tbl"><table>
-    <thead><tr><th style="width:30px"><input type="checkbox" id="selAll" aria-label="تحديد الكل"></th><th>العنوان</th><th>التخصص</th><th>رقم التصنيف</th><th>ISBN</th><th>السنة</th><th>النسخ</th><th></th></tr></thead>
+    <thead><tr><th style="width:30px"><input type="checkbox" id="selAll" aria-label="تحديد الكل"></th><th>العنوان</th><th>القسم</th><th>رقم ديوي / الرف</th><th>ISBN</th><th>السنة</th><th>النسخ</th><th></th></tr></thead>
     <tbody>
     {% for b in page.items %}
       {% set av = b.available_copies %}
@@ -35,7 +39,7 @@
         <td><input type="checkbox" name="sel" value="{{ b.id }}" aria-label="تحديد"></td>
         <td><a class="t-main" href="{{ url_for('books.detail', book_id=b.id) }}">{{ b.title }}</a><span class="t-sub">{{ b.author }}{% if b.publisher %} · {{ b.publisher }}{% endif %}</span></td>
         <td>{{ b.category.full_name if b.category else '—' }}</td>
-        <td><span class="code">{{ b.call_number or '—' }}</span></td>
+        <td><span class="code">{{ b.shelf_mark or '—' }}</span></td>
         <td class="num" dir="ltr" style="text-align:right">{{ b.isbn or '—' }}</td>
         <td class="num">{{ b.year or '—' }}</td>
         <td><span class="pill {{ 'bad' if av == 0 else 'warn' if av == 1 else 'ok' }}">{{ av }} متاحة من {{ b.total_copies }}</span>

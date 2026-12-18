@@ -73,15 +73,15 @@ def _csv(name, header, rows):
 @login_required
 def export(kind):
     if kind == "books":
-        rows = [(b.id, b.title, b.author, b.publisher or "", b.isbn or "", b.year or "", b.call_number or "",
+        rows = [(b.id, b.title, b.author, b.publisher or "", b.isbn or "", b.year or "", b.dewey_number or "", b.shelf_mark or "",
                  b.category.name if b.category else "", b.total_copies, b.available_copies)
                 for b in Book.query.order_by(Book.title)]
-        return _csv("books", ["#", "العنوان", "المؤلف", "الناشر", "ISBN", "السنة", "رقم التصنيف", "التخصص",
+        return _csv("books", ["#", "العنوان", "المؤلف", "الناشر", "ISBN", "السنة", "رقم ديوي", "رمز الرف", "التخصص",
                               "عدد النسخ", "المتاح"], rows)
     if kind == "copies":
-        rows = [(c.barcode, c.book.title, c.book.call_number or "", c.status_label, c.acquired_on or "")
+        rows = [(c.barcode, c.book.title, c.book.shelf_mark or "", c.status_label, c.acquired_on or "")
                 for c in Copy.query.join(Book).order_by(Book.title, Copy.id)]
-        return _csv("copies", ["الباركود", "العنوان", "رقم التصنيف", "الحالة", "تاريخ الإضافة"], rows)
+        return _csv("copies", ["الباركود", "العنوان", "رقم ديوي / الرف", "الحالة", "تاريخ الإضافة"], rows)
     if kind == "members":
         rows = [(m.code, m.barcode, m.name, m.type_label, m.department or "", m.level or "", m.phone or "",
                  m.email or "", m.expires_on or "", "نشط" if m.active else "موقوف", len(m.active_loans))

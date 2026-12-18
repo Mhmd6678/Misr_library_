@@ -1,4 +1,5 @@
 import os
+import re
 from datetime import date, timedelta
 
 from . import db
@@ -92,7 +93,10 @@ def seed_demo():
     objs = []
     for t, a, p, isbn, y, cn, c, n in books:
         category = cat.get(c) or cat[DEMO_CATEGORY_PARENTS.get(c, c)]
-        b = Book(title=t, author=a, publisher=p, isbn=isbn, year=y, call_number=cn, category=category,
+        dewey_match = re.match(r"\s*(\d{1,3}(?:\.\d+)?)", cn or "")
+        b = Book(title=t, author=a, publisher=p, isbn=isbn, year=y,
+                 dewey_number=dewey_match.group(1) if dewey_match else None,
+                 call_number=cn, category=category,
                  language="الإنجليزية" if t.isascii() else "العربية")
         db.session.add(b)
         _add_copies(b, n)

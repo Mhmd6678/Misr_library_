@@ -14,7 +14,7 @@
     <span class="lib">{{ get_setting('library_name') }}</span>
     <span class="ti">{{ c.book.title }}</span>
     <img src="{{ url_for('api.barcode_image', value=c.barcode, h=11) }}" alt="{{ c.barcode }}">
-    <span class="cn">{{ c.book.call_number or '' }}</span>
+    <span class="cn">{{ c.book.shelf_mark or '' }}</span>
   </div>
   {% endfor %}
 </div>

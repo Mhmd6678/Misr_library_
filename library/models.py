@@ -4,6 +4,7 @@ from flask_login import UserMixin
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from . import db, login_manager
+from .dewey import dewey_class_code, dewey_class_label
 
 ROLES = {"admin": "مدير النظام", "librarian": "أمين مكتبة"}
 MEMBER_TYPES = {"student": "طالب", "faculty": "عضو هيئة تدريس", "staff": "موظف"}
@@ -67,7 +68,8 @@ class Book(db.Model):
     edition = db.Column(db.String(40))
     language = db.Column(db.String(30), default="العربية")
     pages = db.Column(db.Integer)
-    call_number = db.Column(db.String(40))  # رقم التصنيف/الرف
+    dewey_number = db.Column(db.String(20), index=True)
+    call_number = db.Column(db.String(40))  # رمز المؤلف/الرف
     description = db.Column(db.Text)
     category_id = db.Column(db.Integer, db.ForeignKey("category.id"))
     created_at = db.Column(db.DateTime, default=datetime.now)
@@ -75,6 +77,22 @@ class Book(db.Model):
     category = db.relationship("Category", back_populates="books")
     copies = db.relationship("Copy", back_populates="book", cascade="all, delete-orphan", order_by="Copy.id")
     reservations = db.relationship("Reservation", back_populates="book", cascade="all, delete-orphan")
+
+    @property
+    def dewey_class_code(self):
+        return dewey_class_code(self.dewey_number)
+
+    @property
+    def dewey_class_label(self):
+        return dewey_class_label(self.dewey_number)
+
+    @property
+    def shelf_mark(self):
+        number = (self.dewey_number or "").strip()
+        local_mark = (self.call_number or "").strip()
+        if number and local_mark.startswith(number):
+            return local_mark
+        return " ".join(part for part in (number, local_mark) if part) or None
 
     @property
     def total_copies(self):

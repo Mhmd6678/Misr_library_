@@ -1,5 +1,6 @@
 """نظام إدارة مكتبة معهد مصر العالي."""
 import os
+import re
 import secrets
 
 import click
@@ -79,6 +80,16 @@ def create_app(test_config=None):
         if "parent_id" not in category_columns:
             with db.engine.begin() as connection:
                 connection.execute(text("ALTER TABLE category ADD COLUMN parent_id INTEGER REFERENCES category(id)"))
+        book_columns = {column["name"] for column in inspect(db.engine).get_columns("book")}
+        if "dewey_number" not in book_columns:
+            with db.engine.begin() as connection:
+                connection.execute(text("ALTER TABLE book ADD COLUMN dewey_number VARCHAR(20)"))
+            from .models import Book
+            for book in Book.query.all():
+                match = re.match(r"^\s*(\d{1,3}(?:\.\d+)?)", book.call_number or "")
+                if match:
+                    book.dewey_number = match.group(1)
+            db.session.commit()
         member_columns = {column["name"] for column in inspect(db.engine).get_columns("member")}
         if "photo_filename" not in member_columns:
             with db.engine.begin() as connection:

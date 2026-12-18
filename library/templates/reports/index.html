@@ -50,7 +50,7 @@
   <section class="panel">
     <header><h2>كتب لم تُعر أبدًا</h2><span class="sub">مرشحة للمراجعة</span></header>
     <div class="body"><div class="list">
-      {% for b in never %}<div class="li"><div><a class="t" href="{{ url_for('books.detail', book_id=b.id) }}" style="text-decoration:none">{{ b.title }}</a><div class="s">{{ b.category.name if b.category else '' }}</div></div><span class="code">{{ b.call_number or '' }}</span></div>
+      {% for b in never %}<div class="li"><div><a class="t" href="{{ url_for('books.detail', book_id=b.id) }}" style="text-decoration:none">{{ b.title }}</a><div class="s">{{ b.category.name if b.category else '' }}</div></div><span class="code">{{ b.shelf_mark or '' }}</span></div>
       {% else %}<p class="hint" style="margin:0">كل الكتب أُعيرت مرة على الأقل.</p>{% endfor %}
     </div></div>
   </section>
@@ -74,4 +74,4 @@
   </div>
 </section>
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}" defer></script>{% endblock %}
+{% block scripts %}<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>{% endblock %}
