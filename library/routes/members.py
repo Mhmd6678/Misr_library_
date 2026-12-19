@@ -7,7 +7,7 @@ from flask_login import login_required
 from sqlalchemy import or_
 
 from .. import db
-from ..models import MEMBER_TYPES, Loan, Member
+from ..models import MEMBER_TYPES, AttendanceVisit, Loan, Member
 from ..utils import admin_required, log, member_barcode
 
 bp = Blueprint("members", __name__, url_prefix="/members")
@@ -151,7 +151,9 @@ def edit(member_id):
 @login_required
 def detail(member_id):
     m = db.get_or_404(Member, member_id)
-    return render_template("members/detail.html", m=m)
+    attendance_days = len({visit.entered_at.date() for visit in m.attendance_visits})
+    return render_template("members/detail.html", m=m, attendance_days=attendance_days,
+                           attendance_visits=m.attendance_visits[:30])
 
 
 @bp.route("/<int:member_id>/delete", methods=["POST"])
@@ -162,6 +164,7 @@ def delete(member_id):
         flash("لا يمكن حذف عضو معه كتب لم تُرجع.", "error")
         return redirect(url_for("members.detail", member_id=m.id))
     Loan.query.filter_by(member_id=m.id).delete()
+    AttendanceVisit.query.filter_by(member_id=m.id).delete()
     photo_filename = m.photo_filename
     log("حذف عضو", f"{m.name} [{m.code}]")
     db.session.delete(m)

@@ -26,6 +26,7 @@
       <a href="{{ url_for('circulation.return_view') }}" class="{{ 'on' if ep == 'circulation.return_view' }}">{{ icon('in') }}إرجاع</a>
       <a href="{{ url_for('circulation.loans') }}" class="{{ 'on' if ep == 'circulation.loans' }}">{{ icon('list') }}سجل الإعارات</a>
       <a href="{{ url_for('circulation.reservations') }}" class="{{ 'on' if ep == 'circulation.reservations' }}">{{ icon('bookmark') }}الحجوزات</a>
+      <a href="{{ url_for('attendance.index') }}" class="{{ 'on' if ep.startswith('attendance.') }}">{{ icon('clock') }}حضور الطلاب</a>
       <div class="sec">الفهرس</div>
       <a href="{{ url_for('books.index') }}" class="{{ 'on' if ep.startswith('books.') }}">{{ icon('books') }}الكتب</a>
       <a href="{{ url_for('members.index') }}" class="{{ 'on' if ep.startswith('members.') }}">{{ icon('users') }}الأعضاء</a>

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon, csrf with context %}
+{% block title %}حضور الطلاب{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>حضور الطلاب</h1><p>سجّل دخول الطالب وخروجه، وراجع أيام حضوره إلى المكتبة.</p></div>
+  <div class="head-actions"><a class="btn ghost" href="{{ url_for('attendance.export', day=day.isoformat()) }}">{{ icon('download') }}تصدير سجل اليوم</a></div>
+</div>
+
+<section class="panel" style="margin-bottom:18px">
+  <header><h2>تسجيل حركة طالب</h2><span class="hint">امسح باركود الكارنيه أو أدخل رقم القيد</span></header>
+  <div class="body">
+    <form method="post" class="toolbar">{{ csrf() }}
+      <input class="grow" name="student" id="student" required autofocus autocomplete="off" placeholder="باركود الكارنيه أو رقم القيد" aria-label="باركود الطالب أو رقم القيد">
+      <button class="btn" type="submit">{{ icon('barcode') }}تسجيل الحركة</button>
+    </form>
+    <p class="hint" style="margin:12px 0 0">أول مسح يسجل الدخول، والمسح التالي للطالب نفسه يسجل الخروج. يُسمح بتسجيل الطلاب فقط.</p>
+  </div>
+</section>
+
+<div class="stats" style="margin-bottom:18px">
+  <div class="stat"><span class="lbl">{{ icon('users') }}طلاب حضروا في {{ day|ar_date }}</span><span class="val">{{ unique_students }}</span><span class="sub">طلاب مختلفون</span></div>
+  <div class="stat"><span class="lbl">{{ icon('list') }}زيارات اليوم المحدد</span><span class="val">{{ visit_count }}</span><span class="sub">تسجيلات دخول</span></div>
+  <div class="stat"><span class="lbl">{{ icon('clock') }}داخل المكتبة الآن</span><span class="val">{{ currently_inside }}</span><span class="sub">لم يُسجل خروجهم بعد</span></div>
+  <div class="stat"><span class="lbl">{{ icon('clock') }}التاريخ المعروض</span><span class="val" style="font-size:1.2rem">{{ day|ar_date }}</span><span class="sub">اختر يومًا لمراجعة سجله</span></div>
+</div>
+
+<form class="toolbar" method="get" style="margin-bottom:12px">
+  <label class="lbl-col">اليوم<input class="field" type="date" name="day" value="{{ day.isoformat() }}"></label>
+  <input class="grow" type="search" name="q" value="{{ q }}" placeholder="ابحث باسم الطالب أو رقم القيد">
+  <button class="btn ghost" type="submit">{{ icon('search') }}عرض السجل</button>
+  {% if day != today or q %}<a class="btn ghost" href="{{ url_for('attendance.index') }}">اليوم</a>{% endif %}
+</form>
+
+<section class="panel">
+  <header><h2>سجل الحضور والانصراف</h2><span class="hint">{{ day|ar_date(true) }}</span></header>
+  <div class="tbl"><table>
+    <thead><tr><th>الطالب</th><th>رقم القيد</th><th>القسم</th><th>وقت الدخول</th><th>وقت الخروج</th><th>الحالة</th></tr></thead>
+    <tbody>
+    {% for visit in visits %}
+      <tr>
+        <td><a class="t-main" href="{{ url_for('members.detail', member_id=visit.member_id) }}">{{ visit.member.name }}</a></td>
+        <td class="num">{{ visit.member.code }}</td>
+        <td>{{ visit.member.department or '—' }}</td>
+        <td class="num" dir="ltr">{{ visit.entered_at.strftime('%H:%M:%S') }}</td>
+        <td class="num" dir="ltr">{{ visit.exited_at.strftime('%H:%M:%S') if visit.exited_at else '—' }}</td>
+        <td>{% if visit.exited_at %}<span class="pill muted">غادر</span>{% else %}<span class="pill ok">داخل المكتبة</span>{% endif %}</td>
+      </tr>
+    {% else %}<tr><td colspan="6" class="empty"><b>لا توجد زيارات مسجلة لهذا اليوم</b>امسح باركود الطالب أو أدخل رقم قيده لبدء التسجيل.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% endblock %}

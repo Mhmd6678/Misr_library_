@@ -56,6 +56,24 @@
   </section>
 
   <div class="stack">
+    {% if m.member_type == 'student' %}
+    <section class="panel">
+      <header><h2>حضور المكتبة</h2><a class="btn ghost sm" href="{{ url_for('attendance.index', q=m.code) }}">السجل الكامل</a></header>
+      <div class="body">
+        <div class="stat" style="box-shadow:none;margin-bottom:12px"><span class="lbl">أيام الحضور المسجلة</span><span class="val">{{ attendance_days }}</span></div>
+        <div class="tbl"><table>
+          <thead><tr><th>اليوم</th><th>الدخول</th><th>الخروج</th></tr></thead>
+          <tbody>
+          {% for visit in attendance_visits %}<tr>
+            <td>{{ visit.entered_at.date()|ar_date }}</td>
+            <td class="num" dir="ltr">{{ visit.entered_at.strftime('%H:%M') }}</td>
+            <td class="num" dir="ltr">{{ visit.exited_at.strftime('%H:%M') if visit.exited_at else 'داخل المكتبة' }}</td>
+          </tr>{% else %}<tr><td colspan="3" class="empty">لا يوجد سجل حضور بعد.</td></tr>{% endfor %}
+          </tbody>
+        </table></div>
+      </div>
+    </section>
+    {% endif %}
     <section class="panel">
       <header><h2>الكارنيه</h2></header>
       <div class="body" style="display:grid;place-items:center">

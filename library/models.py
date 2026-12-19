@@ -145,6 +145,8 @@ class Member(db.Model):
 
     loans = db.relationship("Loan", back_populates="member", order_by="Loan.id.desc()")
     reservations = db.relationship("Reservation", back_populates="member", cascade="all, delete-orphan")
+    attendance_visits = db.relationship("AttendanceVisit", back_populates="member", cascade="all, delete-orphan",
+                                       order_by="AttendanceVisit.entered_at.desc()")
 
     @property
     def type_label(self):
@@ -201,6 +203,24 @@ class Loan(db.Model):
             return self.fine_amount or 0
         from .utils import get_setting
         return self.days_late * float(get_setting("fine_per_day"))
+
+
+class AttendanceVisit(db.Model):
+    """A student's visit to the library, with local entry and exit times."""
+    id = db.Column(db.Integer, primary_key=True)
+    member_id = db.Column(db.Integer, db.ForeignKey("member.id"), nullable=False, index=True)
+    entered_at = db.Column(db.DateTime, nullable=False, index=True)
+    exited_at = db.Column(db.DateTime, index=True)
+    entered_by_id = db.Column(db.Integer, db.ForeignKey("user.id"))
+    exited_by_id = db.Column(db.Integer, db.ForeignKey("user.id"))
+
+    member = db.relationship("Member", back_populates="attendance_visits")
+    entered_by = db.relationship("User", foreign_keys=[entered_by_id])
+    exited_by = db.relationship("User", foreign_keys=[exited_by_id])
+
+    @property
+    def visit_date(self):
+        return self.entered_at.date()
 
 
 class Reservation(db.Model):

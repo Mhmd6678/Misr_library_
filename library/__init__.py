@@ -38,9 +38,9 @@ def create_app(test_config=None):
     login_manager.init_app(app)
 
     from . import models  # noqa: F401  (يسجل الجداول)
-    from .routes import admin, api, auth, books, circulation, main, members, reports
+    from .routes import admin, api, attendance, auth, books, circulation, main, members, reports
 
-    for bp in (auth.bp, main.bp, books.bp, members.bp, circulation.bp, reports.bp, admin.bp, api.bp):
+    for bp in (auth.bp, main.bp, books.bp, members.bp, circulation.bp, attendance.bp, reports.bp, admin.bp, api.bp):
         app.register_blueprint(bp)
 
     from .utils import register_template_helpers
