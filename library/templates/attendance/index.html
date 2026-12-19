@@ -12,9 +12,10 @@
   <div class="body">
     <form method="post" class="toolbar">{{ csrf() }}
       <input class="grow" name="student" id="student" required autofocus autocomplete="off" placeholder="باركود الكارنيه أو رقم القيد" aria-label="باركود الطالب أو رقم القيد">
-      <button class="btn" type="submit">{{ icon('barcode') }}تسجيل الحركة</button>
+      <button class="btn" type="submit" name="action" value="enter">{{ icon('in') }}تسجيل الدخول</button>
+      <button class="btn gold" type="submit" name="action" value="exit">{{ icon('out') }}تسجيل الخروج</button>
     </form>
-    <p class="hint" style="margin:12px 0 0">أول مسح يسجل الدخول، والمسح التالي للطالب نفسه يسجل الخروج. يُسمح بتسجيل الطلاب فقط.</p>
+    <p class="hint" style="margin:12px 0 0">امسح البطاقة ثم اختر الإجراء المناسب. يمنع النظام تسجيل دخول جديد قبل إغلاق الزيارة السابقة.</p>
   </div>
 </section>
 

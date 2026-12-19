@@ -44,22 +44,32 @@ def index():
         elif not member.active:
             flash(f"عضوية الطالب {member.name} موقوفة؛ لم يُسجل الحضور.", "error")
         else:
+            action = request.form.get("action", "")
             open_visit = (AttendanceVisit.query.filter_by(member_id=member.id, exited_at=None)
                           .order_by(AttendanceVisit.entered_at.desc()).first())
             now = datetime.now(CAIRO).replace(tzinfo=None)
-            if open_visit:
+            if action == "exit" and not open_visit:
+                flash(f"لا يوجد دخول مفتوح للطالب {member.name} لتسجيل خروجه.", "warning")
+            elif action == "enter" and open_visit:
+                flash(f"الطالب {member.name} مسجل داخل المكتبة منذ {open_visit.entered_at.strftime('%Y-%m-%d %H:%M')}. سجّل خروجه أولًا.", "warning")
+            elif action == "exit":
                 open_visit.exited_at = now
                 open_visit.exited_by = current_user
                 action = "خروج"
                 message = f"تم تسجيل خروج {member.name} الساعة {now.strftime('%H:%M')}."
-            else:
+                log(f"تسجيل {action} طالب للمكتبة", f"{member.name} [{member.code}]")
+                db.session.commit()
+                flash(message, "success")
+            elif action == "enter":
                 visit = AttendanceVisit(member=member, entered_at=now, entered_by=current_user)
                 db.session.add(visit)
                 action = "دخول"
                 message = f"تم تسجيل دخول {member.name} الساعة {now.strftime('%H:%M')}."
-            log(f"تسجيل {action} طالب للمكتبة", f"{member.name} [{member.code}]")
-            db.session.commit()
-            flash(message, "success")
+                log(f"تسجيل {action} طالب للمكتبة", f"{member.name} [{member.code}]")
+                db.session.commit()
+                flash(message, "success")
+            else:
+                flash("اختر تسجيل الدخول أو تسجيل الخروج.", "error")
         return redirect(url_for("attendance.index", day=_today().isoformat()))
 
     day = _selected_day()
